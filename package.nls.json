@@ -5,5 +5,8 @@
   "cmd.openCanvas": "Open Canvas",
   "cmd.newDesignFile": "New Design File",
   "cmd.importDesign": "Import Design (Share Link or Exported File)",
-  "editor.displayName": "M3E Canvas"
+  "editor.displayName": "M3E Canvas",
+  "view.container": "Claude App Canvas",
+  "view.home": "Start",
+  "view.home.welcome": "Sketch Material 3 Expressive screens and turn them into prompts.\n[Open Canvas](command:m3e.openCanvas)\n[New Design File](command:m3e.newDesignFile)\n[Import Design](command:m3e.importDesign)\nDesigns are saved as .m3e files; double-click one in the Explorer to open it on the canvas."
 }

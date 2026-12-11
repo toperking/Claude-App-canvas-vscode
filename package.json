@@ -2,16 +2,16 @@
   "name": "Claude-App-canvas-vscode",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "toperking",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/toperking/m3e-canvas-vscode.git"
+    "url": "https://github.com/toperking/Claude-App-canvas-vscode.git"
   },
-  "homepage": "https://github.com/toperking/m3e-canvas-vscode#readme",
+  "homepage": "https://github.com/toperking/Claude-App-canvas-vscode#readme",
   "bugs": {
-    "url": "https://github.com/toperking/m3e-canvas-vscode/issues"
+    "url": "https://github.com/toperking/Claude-App-canvas-vscode/issues"
   },
   "icon": "media/icon.png",
   "preview": true,
@@ -32,7 +32,7 @@
     "Other"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": ["onStartupFinished"],
   "contributes": {
     "customEditors": [
       {
@@ -50,19 +50,71 @@
       {
         "command": "m3e.openCanvas",
         "title": "%cmd.openCanvas%",
-        "category": "%category%"
+        "category": "%category%",
+        "icon": "$(paintcan)"
       },
       {
         "command": "m3e.newDesignFile",
         "title": "%cmd.newDesignFile%",
-        "category": "%category%"
+        "category": "%category%",
+        "icon": "$(new-file)"
       },
       {
         "command": "m3e.importDesign",
         "title": "%cmd.importDesign%",
-        "category": "%category%"
+        "category": "%category%",
+        "icon": "$(cloud-download)"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "m3e",
+          "title": "%view.container%",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "m3e": [
+        {
+          "id": "m3e.home",
+          "name": "%view.home%"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "m3e.home",
+        "contents": "%view.home.welcome%"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "m3e.openCanvas",
+          "when": "view == m3e.home",
+          "group": "navigation@1"
+        },
+        {
+          "command": "m3e.newDesignFile",
+          "when": "view == m3e.home",
+          "group": "navigation@2"
+        },
+        {
+          "command": "m3e.importDesign",
+          "when": "view == m3e.home",
+          "group": "navigation@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "m3e.newDesignFile",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@9"
+        }
+      ]
+    }
   },
   "scripts": {
     "prepare-app": "node scripts/prepare-app.mjs",

@@ -91,8 +91,22 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand("m3e.newDesignFile", () => saveAndOpen({ doc: null, before: null }, "design.m3e")),
     vscode.commands.registerCommand("m3e.importDesign", importDesign),
+    statusButton(),
+    // An empty tree: the view exists only to show its welcome buttons.
+    vscode.window.registerTreeDataProvider("m3e.home", { getChildren: () => [], getTreeItem: (item: vscode.TreeItem) => item }),
     { dispose: () => void server?.then((s) => s.close()) },
   );
+}
+
+/** Always-visible shortcut in the status bar that opens the canvas. */
+function statusButton(): vscode.StatusBarItem {
+  const item = vscode.window.createStatusBarItem("m3e.status", vscode.StatusBarAlignment.Right, 100);
+  item.name = "Claude App Canvas";
+  item.text = "$(paintcan) " + vscode.l10n.t("Canvas");
+  item.tooltip = vscode.l10n.t("Open Claude App Canvas");
+  item.command = "m3e.openCanvas";
+  item.show();
+  return item;
 }
 
 export async function deactivate(): Promise<void> {

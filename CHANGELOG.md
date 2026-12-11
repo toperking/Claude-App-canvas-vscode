@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-11)
+
+- An icon in the activity bar opens a **Start** view with buttons to open the canvas, create a design file and import a design; the same three actions are icon buttons in the view's title bar.
+- A **Canvas** button (paint-can icon) in the status bar opens the canvas.
+- **New Design File** is in the Explorer's right-click menu for folders.
+- The GitHub repository is now `toperking/Claude-App-canvas-vscode` (the old address redirects).
+
 ## 0.2.1 (2026-12-11)
 
 - Display name is now **Claude App Canvas**. Still an unofficial build of M3E Canvas; not made by Anthropic or by the M3E Canvas authors.
