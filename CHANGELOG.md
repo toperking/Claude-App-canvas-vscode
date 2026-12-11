@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-11)
+
+- Display name is now **Claude App Canvas**. Still an unofficial build of M3E Canvas; not made by Anthropic or by the M3E Canvas authors.
+
 ## 0.2.0 (2026-12-11)
 
 - Designs are `.m3e` files: open one to edit it on the canvas; save, revert, dirty state and hot exit work as for any file. Pretty JSON, so git diffs it by line. A change on disk shows in an open canvas that has no unsaved work.

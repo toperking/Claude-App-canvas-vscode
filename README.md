@@ -1,10 +1,10 @@
-# M3E Canvas for VS Code (Unofficial)
+# Claude App Canvas (Unofficial)
 
 Sketch Material 3 Expressive screens in VS Code, save them as `.m3e` files in your workspace, and turn them into prompts for your AI coding tool. Interface in Traditional Chinese (Taiwan) or English.
 
 在 VS Code 裡設計 Material 3 Expressive 畫面，存成工作區裡的 `.m3e` 檔，再轉成給 AI 寫程式用的提示詞。介面為繁體中文（台灣用語）或英文。
 
-This extension packages [M3E Canvas](https://github.com/lnkiai/m3e-canvas) by lnkiai so it runs inside VS Code, fully offline. **It is an unofficial community build**, not made or supported by the M3E Canvas authors. Report problems with the extension here, not upstream.
+Claude App Canvas packages [M3E Canvas](https://github.com/lnkiai/m3e-canvas) by lnkiai so it runs inside VS Code, fully offline. **It is an unofficial community build**, not made or supported by Anthropic or by the M3E Canvas authors. Report problems with the extension here, not upstream.
 
 ## Use
 
