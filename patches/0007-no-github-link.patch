@@ -1,0 +1,46 @@
+diff --git a/app/Editor.tsx b/app/Editor.tsx
+index 2830c88..8c17932 100644
+--- a/app/Editor.tsx
++++ b/app/Editor.tsx
+@@ -122,7 +122,7 @@ import { Logo } from "@/components/Logo";
+ import { LogoSwap } from "@/components/LogoSwap";
+ import { PartsPalette } from "@/components/PartsPalette";
+ import { PromptPanel } from "@/components/PromptPanel";
+-import { GitHubLink, Mode, Toolbar } from "@/components/Toolbar";
++import { Mode, Toolbar } from "@/components/Toolbar";
+ import { LangMenu } from "@/components/Menus";
+ import { AiActionKey, AiPanel, aiErrorText } from "@/components/AiPanel";
+ import { TidyState, PANEL_FADE_H } from "@/components/ui";
+@@ -4476,7 +4476,6 @@ export default function Editor({
+               ))}
+               <div style={{ flex: 1 }} onClick={() => !leftOpen && setLeftOpen(true)} />
+               <LangMenu p={p} onLang={changeLanguage} side="right" size={44} />
+-              <GitHubLink p={p} size={44} />
+             </div>
+             {leftOpen && (
+             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+diff --git a/components/Projects.tsx b/components/Projects.tsx
+index 9b71c0d..95d10d0 100644
+--- a/components/Projects.tsx
++++ b/components/Projects.tsx
+@@ -40,7 +40,6 @@ import { Logo } from "./Logo";
+ import { LogoSwap } from "./LogoSwap";
+ import { McpSheet, originOf, type SheetOrigin } from "./McpGuide";
+ import { Icon } from "./M3Node";
+-import { GitHubMark, REPO_URL } from "./Toolbar";
+ import { IconBtn } from "./ui";
+ 
+ const EASE = [0.2, 0, 0, 1] as const;
+@@ -1330,11 +1329,7 @@ export function Projects({ mcp = false }: { mcp?: boolean }) {
+             </span>
+             <span className="m3e-proj-wordmark">M3E Canvas</span>
+           </Link>
+-          {/* about the app, beside its mark: where its source lives, and the language it speaks */}
+-          <a href={REPO_URL} target="_blank" rel="noreferrer" title="GitHub" className="m3e-proj-link m3-press" style={{ borderRadius: PAIR_H / 2, background: p.secondaryContainer, color: p.onSecondaryContainer }}>
+-            <GitHubMark size={18} />
+-            <span className="m3e-proj-link-label">GitHub</span>
+-          </a>
++          {/* about the app, beside its mark: the language it speaks */}
+           <LangButton p={p} lang={lang} onLang={changeLanguage} />
+           </div>
+           {/* The header's right end is for doing things. Finding a project and asking an AI for

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 (2026-12-11)
+
+- The GitHub link is removed from the canvas rail and the project list.
+
 ## 0.2.5 (2026-12-11)
 
 - **Apple and WPF build targets** in the prompt panel, next to Android and Web. Apple asks for a native SwiftUI app for iPhone, iPad and Mac (SwiftData, Xcode archive); WPF asks for a .NET 8+ MVVM Windows desktop app (MaterialDesignInXamlToolkit, `dotnet publish`). A design whose screens are all Windows windows now defaults to WPF. The chosen target shows its name; the others are icons with a tooltip, so all four fit the panel.
