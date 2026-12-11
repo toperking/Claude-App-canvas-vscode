@@ -3,7 +3,9 @@ import * as vscode from "vscode";
 import { M3eEditorProvider } from "./m3eEditor";
 import { Design, M3eFormatError, designFromShareLink, parseDesign, serializeDesign } from "./m3eFile";
 import { openCanvasPanel } from "./panel";
+import { freeName } from "./recent";
 import { AppServer, startAppServer } from "./server";
+import { DesignTree, targetUri } from "./sidebar";
 
 const PORT_KEY = "m3e.appPort";
 let server: Promise<AppServer> | undefined;
@@ -29,6 +31,23 @@ async function saveAndOpen(design: Design, suggested: string): Promise<void> {
   if (!target) return;
   await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(serializeDesign(design)));
   await vscode.commands.executeCommand("vscode.openWith", target, M3eEditorProvider.viewType);
+}
+
+/** right-click on a folder: create the file there straight away, no dialog */
+async function newDesignFile(arg: unknown): Promise<void> {
+  const folder = arg instanceof vscode.Uri ? arg : undefined;
+  if (!folder) return saveAndOpen({ doc: null, before: null }, "design.m3e");
+  const names = new Set((await vscode.workspace.fs.readDirectory(folder)).map(([n]) => n));
+  const target = vscode.Uri.joinPath(folder, freeName(names));
+  await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(serializeDesign({ doc: null, before: null })));
+  await vscode.commands.executeCommand("vscode.openWith", target, M3eEditorProvider.viewType);
+}
+
+async function openAsText(arg: unknown): Promise<void> {
+  const uri = targetUri(arg);
+  if (!uri) return;
+  const editor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), { preview: false });
+  await vscode.languages.setTextDocumentLanguage(editor.document, "json");
 }
 
 const fileName = (title: unknown) =>
@@ -78,8 +97,16 @@ export function activate(context: vscode.ExtensionContext): void {
         const d = editor.provider.documents.get(uri);
         return d && { design: d.design, dirty: d.dirty };
       }),
+      vscode.commands.registerCommand("m3e._test.tree", async () => {
+        const out: Record<string, string[]> = {};
+        for (const g of await tree.getChildren()) {
+          if (g.kind === "group") out[g.group] = (await tree.getChildren(g)).map((n) => (n.kind === "file" ? n.uri.toString() : ""));
+        }
+        return out;
+      }),
     );
   }
+  const tree = new DesignTree(context.globalState);
   context.subscriptions.push(
     editor.registration,
     vscode.commands.registerCommand("m3e.openCanvas", async () => {
@@ -89,11 +116,28 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.window.showErrorMessage(vscode.l10n.t("M3E Canvas could not start: {0}", (err as Error).message));
       }
     }),
-    vscode.commands.registerCommand("m3e.newDesignFile", () => saveAndOpen({ doc: null, before: null }, "design.m3e")),
+    vscode.commands.registerCommand("m3e.newDesignFile", newDesignFile),
     vscode.commands.registerCommand("m3e.importDesign", importDesign),
+    vscode.commands.registerCommand("m3e.openAsText", openAsText),
+    vscode.commands.registerCommand("m3e.openOnCanvas", (arg: unknown) => {
+      const uri = targetUri(arg);
+      if (uri) return vscode.commands.executeCommand("vscode.openWith", uri, M3eEditorProvider.viewType);
+    }),
+    vscode.commands.registerCommand("m3e.revealInExplorer", (arg: unknown) => {
+      const uri = targetUri(arg);
+      if (uri) return vscode.commands.executeCommand("revealInExplorer", uri);
+    }),
+    vscode.commands.registerCommand("m3e.removeRecent", (arg: unknown) => {
+      const uri = targetUri(arg);
+      if (uri) return tree.removeRecent(uri);
+    }),
+    vscode.commands.registerCommand("m3e.clearRecent", () => tree.clearRecent()),
+    vscode.commands.registerCommand("m3e.refresh", () => tree.refresh()),
+    /* design mode: the canvas takes the whole window, side bar and panel hidden; again to restore */
+    vscode.commands.registerCommand("m3e.toggleDesignMode", () => vscode.commands.executeCommand("workbench.action.toggleMaximizeEditorGroup")),
     statusButton(),
-    // An empty tree: the view exists only to show its welcome buttons.
-    vscode.window.registerTreeDataProvider("m3e.home", { getChildren: () => [], getTreeItem: (item: vscode.TreeItem) => item }),
+    tree,
+    vscode.window.createTreeView("m3e.home", { treeDataProvider: tree, showCollapseAll: true }),
     { dispose: () => void server?.then((s) => s.close()) },
   );
 }

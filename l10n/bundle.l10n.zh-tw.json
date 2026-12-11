@@ -11,5 +11,8 @@
   "Could not import: {0}": "無法匯入：{0}",
   "M3E Canvas could not start: {0}": "M3E Canvas 無法啟動：{0}",
   "Canvas": "畫布",
-  "Open Claude App Canvas": "開啟 Claude App Canvas"
+  "Open Claude App Canvas": "開啟 Claude App Canvas",
+  "Recent": "最近開啟",
+  "In this workspace": "此工作區",
+  "Open": "開啟"
 }

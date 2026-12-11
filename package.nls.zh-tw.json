@@ -7,6 +7,13 @@
   "cmd.importDesign": "匯入設計（分享連結或匯出檔）",
   "editor.displayName": "M3E Canvas 畫布",
   "view.container": "Claude App Canvas",
-  "view.home": "開始",
-  "view.home.welcome": "設計 Material 3 Expressive 畫面，並轉成 AI 提示詞。\n[開啟畫布](command:m3e.openCanvas)\n[新增設計檔](command:m3e.newDesignFile)\n[匯入設計](command:m3e.importDesign)\n設計存成 .m3e 檔；在檔案總管中雙擊即可在畫布中開啟。"
+  "view.home": "設計檔",
+  "view.home.welcome": "設計 Material 3 Expressive 畫面，並轉成 AI 提示詞。\n[開啟畫布](command:m3e.openCanvas)\n[新增設計檔](command:m3e.newDesignFile)\n[匯入設計](command:m3e.importDesign)\n設計存成 .m3e 檔；在檔案總管中雙擊即可在畫布中開啟。",
+  "cmd.openOnCanvas": "在畫布中開啟",
+  "cmd.openAsText": "以文字開啟",
+  "cmd.revealInExplorer": "在檔案總管中顯示",
+  "cmd.removeRecent": "從最近清單移除",
+  "cmd.clearRecent": "清除最近清單",
+  "cmd.refresh": "重新整理",
+  "cmd.toggleDesignMode": "切換設計模式"
 }

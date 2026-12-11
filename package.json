@@ -2,7 +2,7 @@
   "name": "Claude-App-canvas-vscode",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "toperking",
   "license": "MIT",
   "repository": {
@@ -32,7 +32,9 @@
     "Other"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "customEditors": [
       {
@@ -64,6 +66,47 @@
         "title": "%cmd.importDesign%",
         "category": "%category%",
         "icon": "$(cloud-download)"
+      },
+      {
+        "command": "m3e.openOnCanvas",
+        "title": "%cmd.openOnCanvas%",
+        "category": "%category%",
+        "icon": "$(paintcan)"
+      },
+      {
+        "command": "m3e.openAsText",
+        "title": "%cmd.openAsText%",
+        "category": "%category%",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "m3e.revealInExplorer",
+        "title": "%cmd.revealInExplorer%",
+        "category": "%category%"
+      },
+      {
+        "command": "m3e.removeRecent",
+        "title": "%cmd.removeRecent%",
+        "category": "%category%",
+        "icon": "$(close)"
+      },
+      {
+        "command": "m3e.clearRecent",
+        "title": "%cmd.clearRecent%",
+        "category": "%category%",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "m3e.refresh",
+        "title": "%cmd.refresh%",
+        "category": "%category%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "m3e.toggleDesignMode",
+        "title": "%cmd.toggleDesignMode%",
+        "category": "%category%",
+        "icon": "$(screen-full)"
       }
     ],
     "viewsContainers": {
@@ -90,14 +133,36 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "m3e.openOnCanvas",
+          "when": "resourceExtname == .m3e"
+        },
+        {
+          "command": "m3e.openAsText",
+          "when": "activeCustomEditorId == 'm3e.designFile'"
+        },
+        {
+          "command": "m3e.revealInExplorer",
+          "when": "activeCustomEditorId == 'm3e.designFile'"
+        },
+        {
+          "command": "m3e.removeRecent",
+          "when": "false"
+        },
+        {
+          "command": "m3e.toggleDesignMode",
+          "when": "activeCustomEditorId == 'm3e.designFile'"
+        }
+      ],
       "view/title": [
         {
-          "command": "m3e.openCanvas",
+          "command": "m3e.newDesignFile",
           "when": "view == m3e.home",
           "group": "navigation@1"
         },
         {
-          "command": "m3e.newDesignFile",
+          "command": "m3e.openCanvas",
           "when": "view == m3e.home",
           "group": "navigation@2"
         },
@@ -105,6 +170,53 @@
           "command": "m3e.importDesign",
           "when": "view == m3e.home",
           "group": "navigation@3"
+        },
+        {
+          "command": "m3e.refresh",
+          "when": "view == m3e.home",
+          "group": "navigation@4"
+        },
+        {
+          "command": "m3e.clearRecent",
+          "when": "view == m3e.home",
+          "group": "9_clear"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "m3e.openAsText",
+          "when": "view == m3e.home && viewItem =~ /^m3eFile/",
+          "group": "inline@1"
+        },
+        {
+          "command": "m3e.removeRecent",
+          "when": "view == m3e.home && viewItem == m3eFile.recent",
+          "group": "inline@2"
+        },
+        {
+          "command": "m3e.openOnCanvas",
+          "when": "view == m3e.home && viewItem =~ /^m3eFile/",
+          "group": "1_open@1"
+        },
+        {
+          "command": "m3e.openAsText",
+          "when": "view == m3e.home && viewItem =~ /^m3eFile/",
+          "group": "1_open@2"
+        },
+        {
+          "command": "m3e.revealInExplorer",
+          "when": "view == m3e.home && viewItem =~ /^m3eFile/",
+          "group": "2_reveal"
+        },
+        {
+          "command": "m3e.removeRecent",
+          "when": "view == m3e.home && viewItem == m3eFile.recent",
+          "group": "3_remove"
+        },
+        {
+          "command": "m3e.clearRecent",
+          "when": "view == m3e.home && viewItem == m3eGroup.recent",
+          "group": "inline"
         }
       ],
       "explorer/context": [
@@ -112,9 +224,102 @@
           "command": "m3e.newDesignFile",
           "when": "explorerResourceIsFolder",
           "group": "navigation@9"
+        },
+        {
+          "command": "m3e.openOnCanvas",
+          "when": "resourceExtname == .m3e",
+          "group": "navigation@9"
+        },
+        {
+          "command": "m3e.openAsText",
+          "when": "resourceExtname == .m3e",
+          "group": "navigation@10"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "m3e.toggleDesignMode",
+          "when": "activeCustomEditorId == 'm3e.designFile'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "m3e.openAsText",
+          "when": "activeCustomEditorId == 'm3e.designFile'",
+          "group": "navigation@2"
+        },
+        {
+          "submenu": "m3e.submenu",
+          "group": "navigation@9"
+        }
+      ],
+      "m3e.submenu": [
+        {
+          "command": "m3e.openCanvas",
+          "group": "1_new@1"
+        },
+        {
+          "command": "m3e.newDesignFile",
+          "group": "1_new@2"
+        },
+        {
+          "command": "m3e.importDesign",
+          "group": "1_new@3"
+        },
+        {
+          "command": "m3e.toggleDesignMode",
+          "when": "activeCustomEditorId == 'm3e.designFile'",
+          "group": "2_design@1"
+        },
+        {
+          "command": "m3e.openAsText",
+          "when": "activeCustomEditorId == 'm3e.designFile'",
+          "group": "2_design@2"
+        },
+        {
+          "command": "m3e.revealInExplorer",
+          "when": "activeCustomEditorId == 'm3e.designFile'",
+          "group": "2_design@3"
         }
       ]
-    }
+    },
+    "submenus": [
+      {
+        "id": "m3e.submenu",
+        "label": "%view.container%",
+        "icon": {
+          "light": "media/logo-light.svg",
+          "dark": "media/logo-dark.svg"
+        }
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "m3e.toggleDesignMode",
+        "key": "ctrl+shift+\\",
+        "mac": "cmd+shift+\\",
+        "when": "activeCustomEditorId == 'm3e.designFile'"
+      },
+      {
+        "command": "m3e.openCanvas",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
+      }
+    ],
+    "languages": [
+      {
+        "id": "m3e",
+        "extensions": [
+          ".m3e"
+        ],
+        "aliases": [
+          "M3E Canvas design"
+        ],
+        "icon": {
+          "light": "media/logo-light.svg",
+          "dark": "media/logo-dark.svg"
+        }
+      }
+    ]
   },
   "scripts": {
     "prepare-app": "node scripts/prepare-app.mjs",

@@ -80,6 +80,43 @@ test("a new empty file keeps the canvas's starting design without asking to save
   assert.strictEqual(onDisk(file).doc.title, "Seed");
 });
 
+test("every command in a menu or key binding is registered", async () => {
+  const pkg = vscode.extensions.all.find((e) => e.id.toLowerCase() === "toperking.claude-app-canvas-vscode").packageJSON;
+  const used = new Set();
+  for (const list of Object.values(pkg.contributes.menus)) for (const m of list) if (m.command) used.add(m.command);
+  for (const k of pkg.contributes.keybindings) used.add(k.command);
+  const have = new Set(await vscode.commands.getCommands(true));
+  assert.deepStrictEqual([...used].filter((c) => !have.has(c)), []);
+  assert.ok(pkg.contributes.menus["editor/title"].some((m) => m.submenu === "m3e.submenu"), "editor title submenu");
+});
+
+test("New Design File on a folder creates design.m3e, then design-2.m3e, with no dialog", async () => {
+  const folder = vscode.Uri.file(path.join(dir(), "sub"));
+  fs.mkdirSync(folder.fsPath, { recursive: true });
+  await exec("m3e.newDesignFile", folder);
+  await exec("m3e.newDesignFile", folder);
+  assert.deepStrictEqual(fs.readdirSync(folder.fsPath).sort(), ["design-2.m3e", "design.m3e"]);
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab.input;
+  assert.strictEqual(input.viewType, "m3e.designFile");
+  assert.ok(input.uri.fsPath.endsWith("design-2.m3e"));
+});
+
+test("the sidebar lists recent designs first-newest and every design in the workspace", async () => {
+  const sub2 = vscode.Uri.file(path.join(dir(), "sub", "design-2.m3e")).toString();
+  await until(async () => {
+    const t = await exec("m3e._test.tree");
+    return t.recent?.[0] === sub2 && (t.workspace ?? []).length === 4;
+  }, "the tree to show 4 workspace files and design-2 as most recent");
+});
+
+test("Open as Text shows the JSON in a text editor", async () => {
+  await exec("m3e.openAsText", vscode.Uri.file(path.join(dir(), "a.m3e")));
+  const ed = vscode.window.activeTextEditor;
+  assert.ok(ed && ed.document.uri.fsPath.endsWith("a.m3e"));
+  assert.strictEqual(ed.document.languageId, "json");
+  assert.strictEqual(JSON.parse(ed.document.getText()).doc.title, "D");
+});
+
 exports.run = async () => {
   const failures = [];
   for (const c of cases) {
