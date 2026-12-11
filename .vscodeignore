@@ -14,3 +14,6 @@ esbuild.mjs
 tsconfig.json
 Token.txt
 *.vsix
+.gitignore
+patches/**
+.vscode-test/**

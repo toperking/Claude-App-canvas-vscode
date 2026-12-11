@@ -1,0 +1,13 @@
+{
+  "M3E Canvas design": "M3E Canvas 設計檔",
+  "Share link": "分享連結",
+  "a link with #docz= or #doc=": "含有 #docz= 或 #doc= 的連結",
+  "Exported file": "匯出的檔案",
+  "a project file or a one-project backup (.json)": "專案檔，或只含一個專案的備份檔（.json）",
+  "Import an M3E Canvas design": "匯入 M3E Canvas 設計",
+  "Paste the share link": "貼上分享連結",
+  "That link does not carry an M3E Canvas design.": "這個連結裡沒有 M3E Canvas 設計。",
+  "M3E Canvas export": "M3E Canvas 匯出檔",
+  "Could not import: {0}": "無法匯入：{0}",
+  "M3E Canvas could not start: {0}": "M3E Canvas 無法啟動：{0}"
+}

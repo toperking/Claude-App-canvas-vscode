@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-11)
+
+- Designs are `.m3e` files: open one to edit it on the canvas; save, revert, dirty state and hot exit work as for any file. Pretty JSON, so git diffs it by line. A change on disk shows in an open canvas that has no unsaved work.
+- New commands: **New Design File**, **Import Design** (share link, or a file exported from the web app).
+- Interface in Traditional Chinese (Taiwan usage) or English, following VS Code's display language; Japanese and Korean removed.
+- Extension ID is now `toperking.Claude-App-canvas-vscode`.
+
 ## 0.1.0 (2026-12-11)
 
 - First preview. Command **M3E: Open Canvas** opens M3E Canvas (upstream commit 05619ef) in a VS Code tab.

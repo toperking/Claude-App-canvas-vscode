@@ -10,6 +10,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { convertUpstream } from "./zh-hant.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const UPSTREAM = path.join(ROOT, "upstream");
@@ -97,9 +98,34 @@ function ensureUpstream() {
   if (head !== UPSTREAM_COMMIT) console.warn(`warning: upstream/ is at ${head}, expected ${UPSTREAM_COMMIT}`);
 }
 
+/** Applies patches/*.patch to upstream/, each once. A patch that neither applies nor is
+ *  already in place means upstream changed under it: stop rather than build something else. */
+function applyPatches() {
+  const dir = path.join(ROOT, "patches");
+  if (!fs.existsSync(dir)) return;
+  const quiet = (args) => {
+    try {
+      execSync(`git ${args}`, { cwd: UPSTREAM, stdio: "pipe" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".patch")).sort()) {
+    const file = path.join(dir, name);
+    if (quiet(`apply --reverse --check "${file}"`)) continue;
+    if (!quiet(`apply --check "${file}"`)) throw new Error(`patch ${name} does not apply to upstream/ any more: update it by hand`);
+    execSync(`git apply "${file}"`, { cwd: UPSTREAM, stdio: "inherit" });
+    console.log(`applied ${name}`);
+  }
+}
+
 async function main() {
   if (process.argv.includes("--build")) {
     ensureUpstream();
+    applyPatches();
+    /* the VS Code build speaks Traditional Chinese (Taiwan) where upstream has Simplified */
+    console.log(`zh -> zh-Hant: ${convertUpstream(UPSTREAM)} files converted`);
     execSync("npm ci", { cwd: UPSTREAM, stdio: "inherit" });
     /* NODE_ENV=development (set machine-wide on some PCs) breaks `next build` prerendering */
     execSync("npm run build", { cwd: UPSTREAM, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });

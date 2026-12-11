@@ -1,0 +1,9 @@
+{
+  "displayName": "M3E Canvas for VS Code (Unofficial)",
+  "description": "Unofficial community build: sketch Material 3 Expressive screens inside VS Code, offline, saved as .m3e files, and turn them into prompts.",
+  "category": "M3E",
+  "cmd.openCanvas": "Open Canvas",
+  "cmd.newDesignFile": "New Design File",
+  "cmd.importDesign": "Import Design (Share Link or Exported File)",
+  "editor.displayName": "M3E Canvas"
+}

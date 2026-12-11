@@ -7,3 +7,4 @@ vendor/
 Token.txt
 .cocoindex_code/
 .spec-workflow/
+.vscode-test/

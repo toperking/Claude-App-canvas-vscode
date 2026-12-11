@@ -34,3 +34,4 @@ This product contains SVG shape path data from Material Design assets:
 Bundled fonts (media/app/__m3e/fonts):
   Roboto            SIL Open Font License 1.1   licenses/Roboto-OFL.txt
   Material Symbols  Apache License 2.0          licenses/MaterialSymbols-Apache-2.0.txt
+OpenCC (build-time only): conversion data, Apache License 2.0, https://github.com/BYVoid/OpenCC

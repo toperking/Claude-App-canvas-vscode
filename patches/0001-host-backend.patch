@@ -1,0 +1,14 @@
+diff --git a/lib/projects.ts b/lib/projects.ts
+index 759a54c..0b042d3 100644
+--- a/lib/projects.ts
++++ b/lib/projects.ts
+@@ -275,6 +275,9 @@ let opened: Promise<Backend> | null = null;
+  *  the list on the next visit, when the database opens again. Memory says it keeps nothing. */
+ export function openProjects(): Promise<Backend> {
+   opened ??= (async () => {
++    /* m3e-vscode: a host page (the VS Code extension) may hand in its own backend: one project, one file */
++    const host = (globalThis as { __m3eHostBackend?: () => Promise<Backend> }).__m3eHostBackend;
++    if (host) return host();
+     if (typeof indexedDB !== "undefined") {
+       try {
+         /* the first connection proves the database opens; later ones are made the same way */

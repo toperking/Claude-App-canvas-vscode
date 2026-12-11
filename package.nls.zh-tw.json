@@ -1,0 +1,9 @@
+{
+  "displayName": "M3E Canvas for VS Code（非官方）",
+  "description": "非官方社群版：在 VS Code 裡離線設計 Material 3 Expressive 畫面，存成 .m3e 檔，並轉成 AI 提示詞。",
+  "category": "M3E",
+  "cmd.openCanvas": "開啟畫布",
+  "cmd.newDesignFile": "新增設計檔",
+  "cmd.importDesign": "匯入設計（分享連結或匯出檔）",
+  "editor.displayName": "M3E Canvas 畫布"
+}

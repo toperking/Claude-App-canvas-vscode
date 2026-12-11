@@ -1,0 +1,40 @@
+diff --git a/lib/i18n.ts b/lib/i18n.ts
+index 79924e5..0cf8fe8 100644
+--- a/lib/i18n.ts
++++ b/lib/i18n.ts
+@@ -3,11 +3,10 @@
+ import { createContext, useContext } from "react";
+ 
+ export type Lang = "ja" | "en" | "zh" | "ko";
++/* m3e-vscode: this build offers Chinese (Traditional) and English only */
+ export const LANGS: { key: Lang; label: string }[] = [
+-  { key: "ja", label: "日本語" },
+-  { key: "en", label: "English" },
+   { key: "zh", label: "中文" },
+-  { key: "ko", label: "한국어" },
++  { key: "en", label: "English" },
+ ];
+ export const isLang = (v: unknown): v is Lang => v === "ja" || v === "en" || v === "zh" || v === "ko";
+ 
+diff --git a/lib/lang.ts b/lib/lang.ts
+index b6e6c6b..c8183ff 100644
+--- a/lib/lang.ts
++++ b/lib/lang.ts
+@@ -1,13 +1,14 @@
+-import { isLang, type Lang } from "./i18n";
++import type { Lang } from "./i18n";
+ 
+ /** the language the last visit chose, else the closest one to the browser's */
+ export function preferredLang(): Lang {
+   try {
+     const ui = JSON.parse(localStorage.getItem("m3e:ui") ?? "null");
+-    if (isLang(ui?.lang)) return ui.lang;
++    /* m3e-vscode: Chinese and English only */
++    if (ui?.lang === "zh" || ui?.lang === "en") return ui.lang;
+   } catch {}
+   const language = (navigator.language ?? "").toLowerCase();
+-  return language.startsWith("zh") ? "zh" : language.startsWith("ko") ? "ko" : language.startsWith("ja") ? "ja" : "en";
++  return language.startsWith("zh") ? "zh" : "en";
+ }
+ 
+ /** keeps a language chosen outside the editor, leaving the rest of the stored interface state alone */

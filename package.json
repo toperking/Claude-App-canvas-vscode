@@ -1,8 +1,8 @@
 {
-  "name": "m3e-canvas-vscode",
-  "displayName": "M3E Canvas for VS Code (Unofficial)",
-  "description": "Unofficial community build: sketch Material 3 Expressive screens inside VS Code, offline, and turn them into prompts.",
-  "version": "0.1.0",
+  "name": "Claude-App-canvas-vscode",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.2.0",
   "publisher": "toperking",
   "license": "MIT",
   "repository": {
@@ -34,11 +34,33 @@
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
+    "customEditors": [
+      {
+        "viewType": "m3e.designFile",
+        "displayName": "%editor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.m3e"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
     "commands": [
       {
         "command": "m3e.openCanvas",
-        "title": "Open Canvas",
-        "category": "M3E"
+        "title": "%cmd.openCanvas%",
+        "category": "%category%"
+      },
+      {
+        "command": "m3e.newDesignFile",
+        "title": "%cmd.newDesignFile%",
+        "category": "%category%"
+      },
+      {
+        "command": "m3e.importDesign",
+        "title": "%cmd.importDesign%",
+        "category": "%category%"
       }
     ]
   },
@@ -48,13 +70,17 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit -p .",
     "test": "node --test test/*.test.mjs",
-    "package": "npm run build && vsce package --no-dependencies"
+    "package": "npm run build && vsce package --no-dependencies",
+    "test:integration": "npm run build && node test/integration/run.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "opencc-js": "^1.4.2",
     "typescript": "^5.9.0"
-  }
+  },
+  "l10n": "./l10n"
 }
