@@ -1,0 +1,16 @@
+upstream/**
+vendor/**
+src/**
+test/**
+scripts/**
+media/bridge/**
+node_modules/**
+.vscode/**
+.spec-workflow/**
+.cocoindex_code/**
+**/*.map
+**/*.ts
+esbuild.mjs
+tsconfig.json
+Token.txt
+*.vsix

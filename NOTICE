@@ -1,0 +1,36 @@
+M3E Canvas for VS Code (Unofficial)
+
+This is an unofficial community build. It is not made, endorsed or supported by the
+authors of M3E Canvas.
+
+It bundles the static build of M3E Canvas
+  https://github.com/lnkiai/m3e-canvas  (MIT License, Copyright (c) 2026 lnkiai)
+  built from commit 05619efc47e53e11476cd6b8869db42e50ae8f43, unmodified except that its
+  pages load fonts from local copies and a small script (media/app/__m3e/bridge.js)
+  that passes clipboard writes and external links to VS Code.
+
+The upstream NOTICE follows:
+
+--------------------------------------------------------------------------------
+M3E Canvas
+
+This product contains code ported from material-components-android
+(Apache License 2.0):
+  Copyright (C) 2024 The Android Open Source Project
+  https://github.com/material-components/material-components-android
+
+  LoadingIndicatorAnimatorDelegate.java -> lib/shapes.ts (LoadingAnimator, Spring)
+  LoadingIndicatorDrawingDelegate.java  -> lib/shapes.ts (shape sampling)
+
+The port follows the TypeScript adaptation in
+https://github.com/Aler1x/m3-loading-indicator (Apache License 2.0,
+Copyright 2026 Alerix).
+
+This product contains SVG shape path data from Material Design assets:
+  Copyright (C) 2024 Google LLC
+  https://m3.material.io/components/loading-indicator
+--------------------------------------------------------------------------------
+
+Bundled fonts (media/app/__m3e/fonts):
+  Roboto            SIL Open Font License 1.1   licenses/Roboto-OFL.txt
+  Material Symbols  Apache License 2.0          licenses/MaterialSymbols-Apache-2.0.txt

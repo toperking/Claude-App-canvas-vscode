@@ -1,0 +1,9 @@
+node_modules/
+dist/
+upstream/
+media/app/
+vendor/
+*.vsix
+Token.txt
+.cocoindex_code/
+.spec-workflow/

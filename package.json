@@ -1,0 +1,60 @@
+{
+  "name": "m3e-canvas-vscode",
+  "displayName": "M3E Canvas for VS Code (Unofficial)",
+  "description": "Unofficial community build: sketch Material 3 Expressive screens inside VS Code, offline, and turn them into prompts.",
+  "version": "0.1.0",
+  "publisher": "toperking",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/toperking/m3e-canvas-vscode.git"
+  },
+  "homepage": "https://github.com/toperking/m3e-canvas-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/toperking/m3e-canvas-vscode/issues"
+  },
+  "icon": "media/icon.png",
+  "preview": true,
+  "keywords": [
+    "material 3",
+    "m3 expressive",
+    "design",
+    "canvas",
+    "prompt",
+    "mockup",
+    "ui"
+  ],
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "m3e.openCanvas",
+        "title": "Open Canvas",
+        "category": "M3E"
+      }
+    ]
+  },
+  "scripts": {
+    "prepare-app": "node scripts/prepare-app.mjs",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/*.test.mjs",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.0"
+  }
+}
