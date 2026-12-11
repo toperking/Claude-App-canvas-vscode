@@ -1,6 +1,6 @@
 {
-  "displayName": "Claude App Canvas（非官方）",
-  "description": "M3E Canvas 的非官方社群版，非 Anthropic 出品：在 VS Code 裡離線設計 Material 3 Expressive 畫面，存成 .m3e 檔，並轉成 AI 提示詞。",
+  "displayName": "Claude App Canvas",
+  "description": "M3E Canvas 社群版（非 Anthropic 出品）：在 VS Code 裡離線設計 Material 3 Expressive 畫面，存成 .m3e 檔，並轉成 AI 提示詞。",
   "category": "M3E",
   "cmd.openCanvas": "開啟畫布",
   "cmd.newDesignFile": "新增設計檔",
@@ -8,12 +8,14 @@
   "editor.displayName": "M3E Canvas 畫布",
   "view.container": "Claude App Canvas",
   "view.home": "設計檔",
-  "view.home.welcome": "設計 Material 3 Expressive 畫面，並轉成 AI 提示詞。\n[開啟畫布](command:m3e.openCanvas)\n[新增設計檔](command:m3e.newDesignFile)\n[匯入設計](command:m3e.importDesign)\n設計存成 .m3e 檔；在檔案總管中雙擊即可在畫布中開啟。",
+  "view.home.welcome": "設計 Material 3 Expressive 畫面，並轉成 AI 提示詞。\n[開啟畫布](command:m3e.openCanvas)\n[新增設計檔](command:m3e.newDesignFile)\n[匯入設計](command:m3e.importDesign)\n[註冊 MCP 到 Claude Code／Codex](command:m3e.registerMcp)\n設計存成 .m3e 檔；在檔案總管中雙擊即可在畫布中開啟。",
   "cmd.openOnCanvas": "在畫布中開啟",
   "cmd.openAsText": "以文字開啟",
   "cmd.revealInExplorer": "在檔案總管中顯示",
   "cmd.removeRecent": "從最近清單移除",
   "cmd.clearRecent": "清除最近清單",
   "cmd.refresh": "重新整理",
-  "cmd.toggleDesignMode": "切換設計模式"
+  "cmd.toggleDesignMode": "切換設計模式",
+  "cmd.registerMcp": "註冊 MCP 到 Claude Code／Codex",
+  "cmd.unregisterMcp": "從 Claude Code／Codex 移除 MCP"
 }

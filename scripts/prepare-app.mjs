@@ -129,7 +129,13 @@ async function main() {
     execSync("npm ci", { cwd: UPSTREAM, stdio: "inherit" });
     /* NODE_ENV=development (set machine-wide on some PCs) breaks `next build` prerendering */
     execSync("npm run build", { cwd: UPSTREAM, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });
+    /* the MCP server an AI agent talks to, bundled into one file the extension ships */
+    execSync("node packages/mcp/build.mjs", { cwd: UPSTREAM, stdio: "inherit" });
   }
+  const mcp = path.join(UPSTREAM, "packages", "mcp", "dist", "server.mjs");
+  if (!fs.existsSync(mcp)) throw new Error("upstream/packages/mcp/dist/server.mjs is missing: run with --build");
+  fs.mkdirSync(path.join(ROOT, "media", "mcp"), { recursive: true });
+  fs.copyFileSync(mcp, path.join(ROOT, "media", "mcp", "server.mjs"));
   if (!fs.existsSync(path.join(OUT, "index.html"))) {
     throw new Error("upstream/out is missing: run with --build, or `npm run build` in upstream/ with NODE_ENV=production");
   }

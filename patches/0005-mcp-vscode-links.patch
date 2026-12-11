@@ -1,0 +1,19 @@
+diff --git a/packages/mcp/src/tools.ts b/packages/mcp/src/tools.ts
+index b1918b8..ba1494a 100644
+--- a/packages/mcp/src/tools.ts
++++ b/packages/mcp/src/tools.ts
+@@ -33,9 +33,12 @@ export const appUrl = (configured: string | undefined) => {
+   } catch {
+     throw new Error(`M3E_CANVAS_URL is not a web address: ${given}`);
+   }
+-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error(`M3E_CANVAS_URL must start with http:// or https://: ${given}`);
++  /* vscode:// (or vscode-insiders://) hands the link to the VS Code extension, which saves the
++     design as a .m3e file and opens it on the canvas; a URL of that kind has no web origin */
++  const editor = url.protocol === "vscode:" || url.protocol === "vscode-insiders:";
++  if (!editor && url.protocol !== "http:" && url.protocol !== "https:") throw new Error(`M3E_CANVAS_URL must start with http://, https:// or vscode://: ${given}`);
+   const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
+-  return `${url.origin}${path}`;
++  return `${editor ? `${url.protocol}//${url.host}` : url.origin}${path}`;
+ };
+ 
+ /** the design an argument carries: an object, or the same thing as JSON text */

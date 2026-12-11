@@ -1,0 +1,416 @@
+diff --git a/components/PromptPanel.tsx b/components/PromptPanel.tsx
+index 3eb6842..51572b2 100644
+--- a/components/PromptPanel.tsx
++++ b/components/PromptPanel.tsx
+@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
+ import { PromptMark, buildPrompt, promptMarks } from "@/lib/prompt";
+ import { Doc, Palette, Platform, defaultPlatformOf } from "@/lib/tokens";
+ import { Icon } from "./M3Node";
+-import { Field, IconBtn, Segmented } from "./ui";
++import { Field, IconBtn, SegOption, Segmented } from "./ui";
+ import { t, useLang } from "@/lib/i18n";
+ 
+ /* The prompt tab: what the sketch says to a model, and the few things said about the app as a
+@@ -435,13 +435,20 @@ export function PromptPanel({
+     setLit(i);
+     setJump((n) => n + 1);
+   };
++  const target = doc.platform ?? defaultPlatformOf(doc.frames, doc.frame);
++  /* four labelled cells do not fit the panel: the chosen target keeps its name and its
++     natural width, the others share what is left as icons, named by their tooltip */
+   const platform = (
+     <Segmented<Platform>
+-      options={[
+-        { key: "android", icon: "android", label: "Android", title: t("targetAndroid", lang) },
+-        { key: "web", icon: "language", label: "Web", title: t("targetWeb", lang) },
+-      ]}
+-      value={doc.platform ?? defaultPlatformOf(doc.frames, doc.frame)}
++      options={(
++        [
++          { key: "android", icon: "android", label: "Android", title: t("targetAndroid", lang) },
++          { key: "web", icon: "language", label: "Web", title: t("targetWeb", lang) },
++          { key: "apple", icon: "ios", label: "Apple", title: t("targetApple", lang) },
++          { key: "wpf", icon: "desktop_windows", label: "WPF", title: t("targetWpf", lang) },
++        ] satisfies SegOption<Platform>[]
++      ).map((o) => (o.key === target ? { ...o, grow: false } : { ...o, label: undefined }))}
++      value={target}
+       onChange={(platform) => onDoc({ platform })}
+       p={p}
+       height={40}
+diff --git a/lib/check.ts b/lib/check.ts
+index 1b2ffad..d5a66d8 100644
+--- a/lib/check.ts
++++ b/lib/check.ts
+@@ -168,7 +168,7 @@ export function checkDesign(value: unknown): Report {
+   else value.frames.forEach((frame, i) => checkFrame(frame, `frames[${i}]`, errors));
+   if (!Array.isArray(value.groups)) errors.push({ path: "groups", message: "groups must be a list of groups of parts" });
+   else value.groups.forEach((group, i) => checkGroup(group, `groups[${i}]`, errors));
+-  if (value.platform !== undefined && !isPlatform(value.platform)) errors.push({ path: "platform", message: `platform must be "android" or "web" (got ${show(value.platform)})` });
++  if (value.platform !== undefined && !isPlatform(value.platform)) errors.push({ path: "platform", message: `platform must be "android", "web", "apple" or "wpf" (got ${show(value.platform)})` });
+   if (value.promptOptions !== undefined && !(Array.isArray(value.promptOptions) && value.promptOptions.every((o) => typeof o === "string"))) errors.push({ path: "promptOptions", message: "promptOptions must be a list of strings" });
+   if (errors.length === 0) warn(value, warnings);
+   return { errors, warnings };
+diff --git a/lib/i18n.ts b/lib/i18n.ts
+index 0374a62..f538a23 100644
+--- a/lib/i18n.ts
++++ b/lib/i18n.ts
+@@ -392,6 +392,8 @@ export const UI = {
+   targetPlatform: { ja: "実装先", en: "Target", zh: "目标平台" },
+   targetAndroid: { ja: "Android のネイティブアプリとして作る", en: "Build as a native Android app", zh: "作为 Android 原生应用构建" },
+   targetWeb: { ja: "ブラウザで動く Web アプリとして作る", en: "Build as a web app that runs in the browser", zh: "作为在浏览器中运行的 Web 应用构建" },
++  targetApple: { ja: "iPhone・iPad・Mac の SwiftUI アプリとして作る", en: "Build as a SwiftUI app for iPhone, iPad and Mac", zh: "作为 iPhone、iPad、Mac 的 SwiftUI 应用构建" },
++  targetWpf: { ja: "Windows の WPF デスクトップアプリとして作る", en: "Build as a WPF desktop app for Windows", zh: "作为 Windows 的 WPF 桌面应用构建" },
+   copyPrompt: { ja: "プロンプトをコピー", en: "Copy prompt", zh: "复制提示词" },
+   // preview
+   back: { ja: "戻る", en: "Back", zh: "返回" },
+@@ -702,7 +704,7 @@ export const KO: Record<UIKey, string> = {
+   dynamicOffHint: "켜면 실제 기기는 배경화면 색상을 사용하고 여기의 색상은 대체 색상이 됩니다.", closeBtn: "닫기", screens: "화면 선택",
+   noLayers: "이 화면에는 아직 부품이 없습니다", showParts: "안의 부품 표시", hideParts: "안의 부품 숨기기", lock: "잠금", unlock: "잠금 해제", lockedGroup: "잠긴 그룹입니다. 먼저 레이어 패널에서 잠금을 해제하세요", lockedKept: "잠긴 그룹의 부품은 삭제하지 않고 남겼습니다", lockedEdit: "잠금 중입니다. 스위치로 해제",
+   brief: "이 앱에 대한 설명…", appName: "앱 이름", targetPlatform: "구현 대상", targetAndroid: "Android 네이티브 앱으로 만들기",
+-  targetWeb: "브라우저에서 실행되는 웹 앱으로 만들기", copyPrompt: "프롬프트 복사", back: "뒤로", close: "닫기", cancel: "취소", ok: "확인",
++  targetWeb: "브라우저에서 실행되는 웹 앱으로 만들기", targetApple: "iPhone, iPad, Mac용 SwiftUI 앱으로 만들기", targetWpf: "Windows용 WPF 데스크톱 앱으로 만들기", copyPrompt: "프롬프트 복사", back: "뒤로", close: "닫기", cancel: "취소", ok: "확인",
+   leading: "앞쪽", trailing: "뒤쪽", title: "제목", body: "본문", message: "메시지", placeholder: "자리 표시자", regular: "보통 굵기", typeBody: "본문", typeTitle: "제목", typeHeadline: "헤드라인", typeDisplay: "디스플레이", home: "홈", screenN: "화면", copySuffix: " 복사본", mobileNote: "전체 기능은 데스크톱 브라우저에서 사용할 수 있습니다",
+   addButton: "버튼 추가", done: "완료", theme: "테마", settings: "테마 및 설정", shape: "모양", typography: "글꼴", motion: "모션",
+   brightness: "밝기", light: "라이트", dark: "다크", contrast: "대비", bothModes: "둘 다", contrastStandard: "표준", contrastMedium: "중간", contrastHigh: "높음",
+diff --git a/lib/platformTargets.test.ts b/lib/platformTargets.test.ts
+new file mode 100644
+index 0000000..2153a9d
+--- /dev/null
++++ b/lib/platformTargets.test.ts
+@@ -0,0 +1,54 @@
++import { describe, expect, it } from "vitest";
++import { buildPrompt, PROMPT_OPTION_TEXT } from "./prompt";
++import { Doc, Frame, Platform, PLATFORMS, defaultPlatformOf, isPlatform } from "./tokens";
++import { checkDesign } from "./check";
++
++const frame = (patch: Partial<Frame> = {}): Frame => ({ id: "f", name: "Main", x: 0, y: 0, ...patch });
++const doc = (platform: Platform, frames: Frame[] = [frame({ w: 1280, h: 800 })]): Doc => ({ groups: [], frames, paletteKey: "purple", frame: "phone", platform, title: "Tool", brief: "", dynamicColor: true });
++const langs = ["ja", "en", "zh", "ko"] as const;
++
++describe("Apple and WPF targets", () => {
++  it("are accepted platforms, and an unknown one is not", () => {
++    expect(PLATFORMS).toEqual(["android", "web", "apple", "wpf"]);
++    for (const p of PLATFORMS) expect(isPlatform(p)).toBe(true);
++    expect(isPlatform("ios")).toBe(false);
++    expect(checkDesign(doc("wpf")).errors.filter((e) => e.path === "platform")).toEqual([]);
++    expect(checkDesign({ ...doc("wpf"), platform: "ios" }).errors.map((e) => e.path)).toContain("platform");
++  });
++
++  it("name their own stack in the English prompt", () => {
++    const apple = buildPrompt(doc("apple"), {}, undefined, "en");
++    expect(apple).toContain("native SwiftUI app");
++    expect(apple).toContain("iPad screen or a Mac window");
++    expect(apple).toContain("SwiftData");
++    expect(apple).toContain("Color.accentColor");
++    expect(apple).toContain("archive a Release build in Xcode");
++    const wpf = buildPrompt(doc("wpf"), {}, undefined, "en");
++    expect(wpf).toContain("Windows desktop app in WPF");
++    expect(wpf).toContain("MaterialDesignInXamlToolkit");
++    expect(wpf).toContain("dotnet publish -c Release");
++    for (const text of [apple, wpf]) {
++      expect(text).not.toContain("Jetpack Compose");
++      expect(text).not.toContain("release APK");
++      expect(text).not.toContain("IndexedDB");
++    }
++  });
++
++  it("give a different platform line for every target in every language", () => {
++    for (const lang of langs) {
++      const texts = PLATFORMS.map((p) => buildPrompt(doc(p), {}, undefined, lang));
++      expect(new Set(texts).size).toBe(PLATFORMS.length);
++      for (const p of PLATFORMS) {
++        const line = PROMPT_OPTION_TEXT[lang].deliverable.line;
++        expect(typeof line === "function" ? line(p) : line).toBeTruthy();
++      }
++    }
++  });
++
++  it("default to WPF only when every screen is a Windows window", () => {
++    expect(defaultPlatformOf([frame({ device: "windows", w: 1366, h: 768 })], "phone")).toBe("wpf");
++    expect(defaultPlatformOf([frame(), frame({ id: "w", device: "windows", w: 1366, h: 768 })], "phone")).toBe("web");
++    expect(defaultPlatformOf([frame()], "phone")).toBe("android");
++    expect(defaultPlatformOf([], "phone")).toBe("android");
++  });
++});
+diff --git a/lib/prompt.test.ts b/lib/prompt.test.ts
+index fb09cbb..2d80b42 100644
+--- a/lib/prompt.test.ts
++++ b/lib/prompt.test.ts
+@@ -15,10 +15,10 @@ const SECTIONS: Record<Lang, string[]> = {
+ };
+ 
+ const PLATFORM_LINE: Record<Lang, Record<Platform, string>> = {
+-  ja: { android: "実装先は Android（ネイティブアプリ）です。", web: "実装先は Web（ブラウザで動くアプリ）です。" },
+-  en: { android: "Build it for Android, as a native app.", web: "Build it for the web, as an app that runs in the browser." },
+-  zh: { android: "实现目标是 Android（原生应用）。", web: "实现目标是 Web（在浏览器中运行的应用）。" },
+-  ko: { android: "Android 네이티브 앱으로 구현한다.", web: "브라우저에서 실행되는 웹 앱으로 구현한다." },
++  ja: { android: "実装先は Android（ネイティブアプリ）です。", web: "実装先は Web（ブラウザで動くアプリ）です。", apple: "実装先は Apple プラットフォーム（iPhone・iPad・Mac で動く SwiftUI のネイティブアプリ）です。", wpf: "実装先は Windows デスクトップ（WPF、.NET 8 以降、MVVM）です。" },
++  en: { android: "Build it for Android, as a native app.", web: "Build it for the web, as an app that runs in the browser.", apple: "Build it for Apple platforms (iPhone, iPad and Mac), as a native SwiftUI app.", wpf: "Build it as a Windows desktop app in WPF (.NET 8 or later, MVVM)." },
++  zh: { android: "实现目标是 Android（原生应用）。", web: "实现目标是 Web（在浏览器中运行的应用）。", apple: "实现目标是 Apple 平台（在 iPhone、iPad、Mac 上运行的 SwiftUI 原生应用）。", wpf: "实现目标是 Windows 桌面（WPF，.NET 8 及以上，MVVM）。" },
++  ko: { android: "Android 네이티브 앱으로 구현한다.", web: "브라우저에서 실행되는 웹 앱으로 구현한다.", apple: "Apple 플랫폼(iPhone, iPad, Mac)용 SwiftUI 네이티브 앱으로 구현한다.", wpf: "WPF(.NET 8 이상, MVVM)로 Windows 데스크톱 앱을 구현한다." },
+ };
+ 
+ /* One phone screen with a top app bar, a connected pair of buttons (one with a
+diff --git a/lib/prompt.ts b/lib/prompt.ts
+index 72c867f..635f68b 100644
+--- a/lib/prompt.ts
++++ b/lib/prompt.ts
+@@ -65,6 +65,7 @@ import {
+   carouselCardsOf,
+   TOP_BAR_SIZES,
+   topBarHeightOf,
++  byPlatform,
+ } from "./tokens";
+ 
+ const VARIANT_TEXT: Record<Lang, Record<Variant, string>> = {
+@@ -1499,10 +1500,10 @@ function themeLines(th: Theme, lang: Lang): string[] {
+ const GENERAL: Record<Lang, (string | ((pl: Platform) => string))[]> = {
+   ja: [
+     "まず画面の目的から「これは何のアプリか」を判断し、そのカテゴリのアプリとして一般に期待される機能（作成・一覧・詳細・編集・削除・検索・設定など、該当するもの）を、スケッチに描かれていなくても一通り実装する。",
+-    (pl: Platform) => `データは本物として扱う。ユーザーが作成したデータは${pl === "web" ? "ブラウザに（IndexedDB など）" : "端末に（Room や DataStore など）"}永続化し、${pl === "web" ? "再読み込み" : "再起動"}後も残す。ダミーやサンプルのデータは入れず、何もない状態には空の案内を表示する。入力は検証し、失敗や削除は適切に確認・通知する。`,
++    (pl: Platform) => `データは本物として扱う。ユーザーが作成したデータは${byPlatform(pl, { android: "端末に（Room や DataStore など）永続化し、再起動", web: "ブラウザに（IndexedDB など）永続化し、再読み込み", apple: "端末に（SwiftData や Core Data など）永続化し、再起動", wpf: "ローカルディスクに（SQLite や %LOCALAPPDATA% 配下の JSON など）永続化し、再起動" })}後も残す。ダミーやサンプルのデータは入れず、何もない状態には空の案内を表示する。入力は検証し、失敗や削除は適切に確認・通知する。`,
+     "スケッチに書かれていない振る舞いは、画面の目的と部品のラベルから補う。動作の指定がないボタンや項目は、そのラベルにふさわしい処理（保存、送信、詳細画面を開く、など）を実装し、何も起きないままにしない。",
+     "配置は意図（順序・まとまり・上下左右の位置関係）を守れば十分で、寸法や余白は内容に合わせて調整してよい。実機で崩れるなら、スケッチより動くことを優先する。",
+-    (pl: Platform) => `コンポーネントは ${pl === "web" ? "Material Web" : "Jetpack Compose の material3（Expressive API を含む最新版）"} の標準部品を使い、ライブラリにある部品を独自描画しない。`,
++    (pl: Platform) => `コンポーネントは ${byPlatform(pl, { android: "Jetpack Compose の material3（Expressive API を含む最新版）", web: "Material Web", apple: "SwiftUI（NavigationStack、List、Form、Button、Toggle など。上のロールと形で装飾する）", wpf: "WPF と MaterialDesignInXamlToolkit（Material Design 3 テーマ）" })} の標準部品を使い、ライブラリにある部品を独自描画しない。`,
+     "色は必ず上のカラースキームのロール名（primary、surfaceContainer など）で参照し、ハードコードした色を使わない。",
+     "余白は画面端 16dp、部品同士は 8〜16dp を基本にし、タイポグラフィは M3 の型（titleLarge、bodyMedium など）を使う。",
+     "「横一列に並べる」と書いた部品は必ず 1 つの Row（横並びコンテナ）に入れて同じ行に置き、縦に積んだり次の行に折り返したりしない。行の高さは一番高い部品に合わせ、他は縦中央に揃える。",
+@@ -1512,10 +1513,10 @@ const GENERAL: Record<Lang, (string | ((pl: Platform) => string))[]> = {
+   ],
+   en: [
+     "Work out what kind of app this is from the purpose of the screens, and implement the features such an app is normally expected to have (create, list, detail, edit, delete, search, settings, whichever apply) even where the sketch does not show them.",
+-    (pl: Platform) => `Treat the data as real. Persist what the user creates ${pl === "web" ? "in the browser (IndexedDB or similar) so it survives reloads" : "on the device (Room, DataStore or similar) so it survives restarts"}. Do not ship dummy or sample data; show an empty state when there is nothing yet. Validate input, and confirm or report failures and deletions appropriately.`,
++    (pl: Platform) => `Treat the data as real. Persist what the user creates ${byPlatform(pl, { android: "on the device (Room, DataStore or similar) so it survives restarts", web: "in the browser (IndexedDB or similar) so it survives reloads", apple: "on the device (SwiftData, Core Data or similar) so it survives restarts", wpf: "on the local disk (SQLite, or JSON under %LOCALAPPDATA%, or similar) so it survives restarts" })}. Do not ship dummy or sample data; show an empty state when there is nothing yet. Validate input, and confirm or report failures and deletions appropriately.`,
+     "Fill in behavior the sketch leaves out from the purpose of the screen and the labels of the parts. A button or item with no behavior specified should do what its label implies (save, send, open a detail screen, and so on), never nothing.",
+     "The layout only needs to keep the intent (order, grouping, relative placement); sizes and spacing may be adjusted to fit the content. If something would break on a device, prefer working over matching the sketch.",
+-    (pl: Platform) => `Use the standard components from ${pl === "web" ? "Material Web" : "Jetpack Compose material3 (latest, including the Expressive APIs)"}; do not custom-draw parts the library provides.`,
++    (pl: Platform) => `Use the standard components from ${byPlatform(pl, { android: "Jetpack Compose material3 (latest, including the Expressive APIs)", web: "Material Web", apple: "SwiftUI (NavigationStack, List, Form, Button, Toggle and the like, styled with the roles and shapes above)", wpf: "WPF with MaterialDesignInXamlToolkit (its Material Design 3 theme)" })}; do not custom-draw parts the library provides.`,
+     "Always reference colors through the scheme roles above (primary, surfaceContainer, …) instead of hard-coded values.",
+     "Keep 16dp screen margins and 8–16dp between parts, and use the M3 type styles (titleLarge, bodyMedium, …).",
+     "Parts described as \"in one row\" must share a single Row (horizontal container) on the same line; never stack them vertically or wrap them. The row is as tall as its tallest part and the others are vertically centered in it.",
+@@ -1525,10 +1526,10 @@ const GENERAL: Record<Lang, (string | ((pl: Platform) => string))[]> = {
+   ],
+   zh: [
+     "先根据屏幕目的判断这是什么类型的应用，并实现该类应用通常应有的功能（新建、列表、详情、编辑、删除、搜索、设置等，视情况而定），即使草图中没有画出。",
+-    (pl: Platform) => `把数据当作真实数据处理：用户创建的数据要持久化到${pl === "web" ? "浏览器（IndexedDB 等），重新加载" : "设备（Room、DataStore 等），重启"}后仍保留。不要放入虚拟或示例数据，没有数据时显示空状态提示。校验输入，删除和失败要有适当的确认或提示。`,
++    (pl: Platform) => `把数据当作真实数据处理：用户创建的数据要持久化到${byPlatform(pl, { android: "设备（Room、DataStore 等），重启", web: "浏览器（IndexedDB 等），重新加载", apple: "设备（SwiftData、Core Data 等），重启", wpf: "本地磁盘（SQLite 或 %LOCALAPPDATA% 下的 JSON 等），重启" })}后仍保留。不要放入虚拟或示例数据，没有数据时显示空状态提示。校验输入，删除和失败要有适当的确认或提示。`,
+     "草图没有写明的行为，根据屏幕目的和组件标签补全。未指定行为的按钮或项目要实现与其标签相符的操作（保存、发送、打开详情页等），不要什么都不做。",
+     "布局只需保持意图（顺序、分组、相对位置），尺寸和间距可根据内容调整。若在真机上会出问题，宁可能用也不要死守草图。",
+-    (pl: Platform) => `组件使用 ${pl === "web" ? "Material Web" : "Jetpack Compose material3（包含 Expressive API 的最新版）"} 的标准组件，库里已有的组件不要自行绘制。`,
++    (pl: Platform) => `组件使用 ${byPlatform(pl, { android: "Jetpack Compose material3（包含 Expressive API 的最新版）", web: "Material Web", apple: "SwiftUI（NavigationStack、List、Form、Button、Toggle 等，并按上面的角色和形状设置样式）", wpf: "WPF 搭配 MaterialDesignInXamlToolkit（Material Design 3 主题）" })} 的标准组件，库里已有的组件不要自行绘制。`,
+     "颜色必须通过上面配色方案的角色名（primary、surfaceContainer 等）引用，不要写死颜色值。",
+     "屏幕边缘留 16dp，组件之间 8〜16dp，排版使用 M3 的字体样式（titleLarge、bodyMedium 等）。",
+     "写明“横向排成一行”的组件必须放进同一个 Row（横向容器）并在同一行显示，不要竖着堆叠或换行。行高以最高的组件为准，其余组件垂直居中。",
+@@ -1538,10 +1539,10 @@ const GENERAL: Record<Lang, (string | ((pl: Platform) => string))[]> = {
+   ],
+   ko: [
+     "화면의 목적에서 앱의 종류를 판단하고, 스케치에 없더라도 그 종류의 앱에 일반적으로 필요한 기능(만들기, 목록, 상세, 편집, 삭제, 검색, 설정 등)을 구현한다.",
+-    (pl: Platform) => `데이터를 실제 데이터로 취급한다. 사용자가 만든 데이터는 ${pl === "web" ? "브라우저(IndexedDB 등)에 저장해 새로고침" : "기기(Room, DataStore 등)에 저장해 재시작"} 후에도 유지한다. 더미나 샘플 데이터는 넣지 않고 데이터가 없으면 빈 상태를 표시한다. 입력을 검증하고 실패와 삭제는 적절히 확인하거나 알린다.`,
++    (pl: Platform) => `데이터를 실제 데이터로 취급한다. 사용자가 만든 데이터는 ${byPlatform(pl, { android: "기기(Room, DataStore 등)에 저장해 재시작", web: "브라우저(IndexedDB 등)에 저장해 새로고침", apple: "기기(SwiftData, Core Data 등)에 저장해 재시작", wpf: "로컬 디스크(SQLite 또는 %LOCALAPPDATA%의 JSON 등)에 저장해 재시작" })} 후에도 유지한다. 더미나 샘플 데이터는 넣지 않고 데이터가 없으면 빈 상태를 표시한다. 입력을 검증하고 실패와 삭제는 적절히 확인하거나 알린다.`,
+     "스케치에 없는 동작은 화면 목적과 부품 레이블을 바탕으로 보완한다. 동작이 지정되지 않은 버튼이나 항목도 레이블에 맞는 동작(저장, 보내기, 상세 화면 열기 등)을 수행해야 한다.",
+     "레이아웃은 의도한 순서, 그룹, 상대 위치를 유지하되 크기와 간격은 내용에 맞게 조정할 수 있다. 실제 기기에서 깨진다면 스케치 일치보다 정상 동작을 우선한다.",
+-    (pl: Platform) => `${pl === "web" ? "Material Web" : "최신 Expressive API를 포함한 Jetpack Compose material3"}의 표준 컴포넌트를 사용하고 라이브러리에 있는 부품을 직접 그리지 않는다.`,
++    (pl: Platform) => `${byPlatform(pl, { android: "최신 Expressive API를 포함한 Jetpack Compose material3", web: "Material Web", apple: "SwiftUI(NavigationStack, List, Form, Button, Toggle 등, 위 역할과 모양으로 꾸밈)", wpf: "WPF와 MaterialDesignInXamlToolkit(Material Design 3 테마)" })}의 표준 컴포넌트를 사용하고 라이브러리에 있는 부품을 직접 그리지 않는다.`,
+     "색상은 하드코딩하지 말고 위 색상 구성의 역할 이름(primary, surfaceContainer 등)으로 참조한다.",
+     "화면 가장자리는 16dp, 부품 사이는 8~16dp를 기본으로 하고 M3 글꼴 스타일(titleLarge, bodyMedium 등)을 사용한다.",
+     "'한 행에 배치'한 부품은 하나의 Row(가로 컨테이너)에서 같은 줄에 두고 세로로 쌓거나 줄 바꿈하지 않는다. 행 높이는 가장 높은 부품에 맞추고 나머지는 세로 중앙 정렬한다.",
+@@ -1642,22 +1643,23 @@ const PH = {
+         vp === "phone"
+           ? "想定はスマホの縦画面（412×892dp）で、"
+           : vp === "desktop"
+-            ? pl === "web"
+-              ? "想定はデスクトップのブラウザ画面（基準 1280×800）で、"
+-              : "想定は横向きのタブレット画面（基準 1280×800dp）で、"
++            ? byPlatform(pl, { android: "想定は横向きのタブレット画面（基準 1280×800dp）で、", web: "想定はデスクトップのブラウザ画面（基準 1280×800）で、", apple: "想定は iPad の横画面または Mac のウィンドウ（基準 1280×800pt）で、", wpf: "想定は Windows のデスクトップウィンドウ（基準 1280×800）で、" })
+             : vp === "mixed"
+-              ? `スマホの縦画面（412×892）と${pl === "web" ? "デスクトップのブラウザ画面" : "横向きのタブレット画面"}（1280×800）の両方を想定し、同じ名前の画面は 1 つの画面の 2 つの幅として、レスポンシブに実装します。`
++              ? `スマホの縦画面（412×892）と${byPlatform(pl, { android: "横向きのタブレット画面", web: "デスクトップのブラウザ画面", apple: "iPad の横画面または Mac のウィンドウ", wpf: "デスクトップウィンドウ" })}（1280×800）の両方を想定し、同じ名前の画面は 1 つの画面の 2 つの幅として、レスポンシブに実装します。`
+               : "レイアウトは自由配置で、"
+       }${both ? "ライトモードとダークモードの両方に対応し、端末のシステム設定に従って切り替えます。" : dark ? "ダークモード固定です。" : "ライトモード固定です。"}`,
+-    platform: (pl: Platform) => (pl === "web" ? "実装先は Web（ブラウザで動くアプリ）です。" : "実装先は Android（ネイティブアプリ）です。"),
++    platform: (pl: Platform) => byPlatform(pl, { android: "実装先は Android（ネイティブアプリ）です。", web: "実装先は Web（ブラウザで動くアプリ）です。", apple: "実装先は Apple プラットフォーム（iPhone・iPad・Mac で動く SwiftUI のネイティブアプリ）です。", wpf: "実装先は Windows デスクトップ（WPF、.NET 8 以降、MVVM）です。" }),
+     schemeHead: (dark: boolean) => (dark ? "ダークスキーム:" : "ライトスキーム:"),
+     sketch:
+       "下の画面構成は、意図を伝えるためのラフスケッチです。完成図の仕様ではないので、静止画のように再現するのではなく、この種のアプリとして普通に期待される機能を一通り備えた、実際に使える完成品として仕上げてください。",
+     hColor: "## カラー",
+     dynamic: (pl: Platform) =>
+-      pl === "web"
+-        ? "ダイナミックカラーを使います。ブラウザや OS がユーザーのアクセントカラーを公開している場合はそれを種にして Material 3 のスキームを生成し、取得できない環境では下の色をフォールバックにしてください。"
+-        : "ダイナミックカラーを使います。Android 12 以降ではユーザーの壁紙から生成されるカラースキーム（dynamicLightColorScheme / dynamicDarkColorScheme）を適用し、それが使えない端末では下の色をフォールバックにしてください。",
++      byPlatform(pl, {
++        android: "ダイナミックカラーを使います。Android 12 以降ではユーザーの壁紙から生成されるカラースキーム（dynamicLightColorScheme / dynamicDarkColorScheme）を適用し、それが使えない端末では下の色をフォールバックにしてください。",
++        web: "ダイナミックカラーを使います。ブラウザや OS がユーザーのアクセントカラーを公開している場合はそれを種にして Material 3 のスキームを生成し、取得できない環境では下の色をフォールバックにしてください。",
++        apple: "ダイナミックカラーを使います。システムのアクセントカラー（Color.accentColor）を種にして Material 3 のスキームを生成し、取得できない環境では下の色をフォールバックにしてください。",
++        wpf: "ダイナミックカラーを使います。Windows のアクセントカラー（UISettings など）を種にして Material 3 のスキームを生成し、取得できない環境では下の色をフォールバックにしてください。",
++      }),
+     colorIntro: (label: string, fallback: boolean, th: Theme) => {
+       const scheme = `Material 3 の${th.bothModes ? "ライトとダークの" : th.dark ? "ダーク" : "ライト"}カラースキーム${th.contrast === "high" ? "（高コントラスト）" : th.contrast === "medium" ? "（中コントラスト）" : ""}`;
+       return `${fallback ? "フォールバック用のテーマ" : "テーマ"}は ${label} 系です。${scheme}に次の色を設定し、UI の色はすべてこのロール経由で参照してください。`;
+@@ -1686,22 +1688,23 @@ const PH = {
+         vp === "phone"
+           ? "Target a portrait phone screen (412×892dp)"
+           : vp === "desktop"
+-            ? pl === "web"
+-              ? "Target a desktop browser viewport (1280×800 reference)"
+-              : "Target a landscape tablet screen (1280×800dp reference)"
++            ? byPlatform(pl, { android: "Target a landscape tablet screen (1280×800dp reference)", web: "Target a desktop browser viewport (1280×800 reference)", apple: "Target a landscape iPad screen or a Mac window (1280×800pt reference)", wpf: "Target a Windows desktop window (1280×800 reference)" })
+             : vp === "mixed"
+-              ? `Target both a portrait phone (412×892) and a ${pl === "web" ? "desktop browser viewport" : "landscape tablet"} (1280×800); screens that share a name are one screen at two widths, so build them responsively`
++              ? `Target both a portrait phone (412×892) and a ${byPlatform(pl, { android: "landscape tablet", web: "desktop browser viewport", apple: "landscape iPad or Mac window", wpf: "desktop window" })} (1280×800); screens that share a name are one screen at two widths, so build them responsively`
+               : "The layout is free-form"
+       }, ${both ? "supporting both light and dark mode and following the device's system setting" : `${dark ? "dark" : "light"} mode only`}.`,
+-    platform: (pl: Platform) => (pl === "web" ? "Build it for the web, as an app that runs in the browser." : "Build it for Android, as a native app."),
++    platform: (pl: Platform) => byPlatform(pl, { android: "Build it for Android, as a native app.", web: "Build it for the web, as an app that runs in the browser.", apple: "Build it for Apple platforms (iPhone, iPad and Mac), as a native SwiftUI app.", wpf: "Build it as a Windows desktop app in WPF (.NET 8 or later, MVVM)." }),
+     schemeHead: (dark: boolean) => (dark ? "Dark scheme:" : "Light scheme:"),
+     sketch:
+       "The layout below is a rough sketch that conveys intent, not a finished spec. Do not reproduce it as a static picture; build the complete, usable app that this kind of product is normally expected to be.",
+     hColor: "## Colors",
+     dynamic: (pl: Platform) =>
+-      pl === "web"
+-        ? "Use dynamic color: where the browser or OS exposes the user's accent color, generate the Material 3 scheme from it as the seed, and fall back to the colors below where it is unavailable."
+-        : "Use dynamic color: on Android 12+ apply the scheme generated from the user's wallpaper (dynamicLightColorScheme / dynamicDarkColorScheme), and fall back to the colors below where it is unavailable.",
++      byPlatform(pl, {
++        android: "Use dynamic color: on Android 12+ apply the scheme generated from the user's wallpaper (dynamicLightColorScheme / dynamicDarkColorScheme), and fall back to the colors below where it is unavailable.",
++        web: "Use dynamic color: where the browser or OS exposes the user's accent color, generate the Material 3 scheme from it as the seed, and fall back to the colors below where it is unavailable.",
++        apple: "Use dynamic color: generate the Material 3 scheme from the system accent color (Color.accentColor) as the seed, and fall back to the colors below where it is unavailable.",
++        wpf: "Use dynamic color: generate the Material 3 scheme from the Windows accent color (UISettings or similar) as the seed, and fall back to the colors below where it is unavailable.",
++      }),
+     colorIntro: (label: string, fallback: boolean, th: Theme) => {
+       const scheme = `Material 3 ${th.bothModes ? "light and dark color schemes" : `${th.dark ? "dark" : "light"} color scheme`}${th.contrast === "high" ? " (high contrast)" : th.contrast === "medium" ? " (medium contrast)" : ""}`;
+       return `The ${fallback ? "fallback theme" : "theme"} is ${label}. Set these on the ${scheme} and reference every UI color through its role.`;
+@@ -1730,22 +1733,23 @@ const PH = {
+         vp === "phone"
+           ? "目标为竖屏手机（412×892dp）"
+           : vp === "desktop"
+-            ? pl === "web"
+-              ? "目标为桌面浏览器视口（以 1280×800 为基准）"
+-              : "目标为横屏平板（以 1280×800dp 为基准）"
++            ? byPlatform(pl, { android: "目标为横屏平板（以 1280×800dp 为基准）", web: "目标为桌面浏览器视口（以 1280×800 为基准）", apple: "目标为 iPad 横屏或 Mac 窗口（以 1280×800pt 为基准）", wpf: "目标为 Windows 桌面窗口（以 1280×800 为基准）" })
+             : vp === "mixed"
+-              ? `同时面向竖屏手机（412×892）和${pl === "web" ? "桌面浏览器视口" : "横屏平板"}（1280×800）；同名的屏幕是同一个屏幕的两种宽度，请做成响应式`
++              ? `同时面向竖屏手机（412×892）和${byPlatform(pl, { android: "横屏平板", web: "桌面浏览器视口", apple: "iPad 横屏或 Mac 窗口", wpf: "桌面窗口" })}（1280×800）；同名的屏幕是同一个屏幕的两种宽度，请做成响应式`
+               : "布局为自由排布"
+       }，${both ? "同时支持浅色和深色模式，并跟随设备的系统设置切换" : `只做${dark ? "深色" : "浅色"}模式`}。`,
+-    platform: (pl: Platform) => (pl === "web" ? "实现目标是 Web（在浏览器中运行的应用）。" : "实现目标是 Android（原生应用）。"),
++    platform: (pl: Platform) => byPlatform(pl, { android: "实现目标是 Android（原生应用）。", web: "实现目标是 Web（在浏览器中运行的应用）。", apple: "实现目标是 Apple 平台（在 iPhone、iPad、Mac 上运行的 SwiftUI 原生应用）。", wpf: "实现目标是 Windows 桌面（WPF，.NET 8 及以上，MVVM）。" }),
+     schemeHead: (dark: boolean) => (dark ? "深色配色：" : "浅色配色："),
+     sketch:
+       "下面的屏幕结构是传达意图的草图，不是最终规格。不要把它当静态图片照搬，而要做成这类应用通常应具备的功能齐全、真正可用的成品。",
+     hColor: "## 配色",
+     dynamic: (pl: Platform) =>
+-      pl === "web"
+-        ? "使用动态配色：浏览器或系统提供用户强调色时，以它为种子生成 Material 3 配色方案；无法获取时使用下面的颜色作为备用。"
+-        : "使用动态配色：在 Android 12 及以上应用由用户壁纸生成的配色方案（dynamicLightColorScheme / dynamicDarkColorScheme），不支持的设备则使用下面的颜色作为备用。",
++      byPlatform(pl, {
++        android: "使用动态配色：在 Android 12 及以上应用由用户壁纸生成的配色方案（dynamicLightColorScheme / dynamicDarkColorScheme），不支持的设备则使用下面的颜色作为备用。",
++        web: "使用动态配色：浏览器或系统提供用户强调色时，以它为种子生成 Material 3 配色方案；无法获取时使用下面的颜色作为备用。",
++        apple: "使用动态配色：以系统强调色（Color.accentColor）为种子生成 Material 3 配色方案；无法获取时使用下面的颜色作为备用。",
++        wpf: "使用动态配色：以 Windows 强调色（UISettings 等）为种子生成 Material 3 配色方案；无法获取时使用下面的颜色作为备用。",
++      }),
+     colorIntro: (label: string, fallback: boolean, th: Theme) => {
+       const scheme = `Material 3 的${th.bothModes ? "浅色和深色" : th.dark ? "深色" : "浅色"}配色方案${th.contrast === "high" ? "（高对比度）" : th.contrast === "medium" ? "（中对比度）" : ""}`;
+       return `${fallback ? "备用主题" : "主题"}为 ${label} 系。请在${scheme}中设置以下颜色，UI 的所有颜色都通过这些角色引用。`;
+@@ -1769,12 +1773,18 @@ const PH = {
+     intro: (title: string, brief: string) => `Material 3 Expressive 디자인으로 구현해 주세요: ${title}.${brief ? ` ${brief}` : ""}`,
+     titleOnly: (name: string) => `${name} 화면`,
+     titleAll: (n: number) => (n > 1 ? "이 앱" : "이 화면"),
+-    target: (vp: Viewport, pl: Platform, dark: boolean, both: boolean) => `${vp === "phone" ? "세로형 휴대전화 화면(412×892dp)을 대상으로 하며" : vp === "desktop" ? `${pl === "web" ? "데스크톱 브라우저" : "가로형 태블릿"} 화면(1280×800 기준)을 대상으로 하며` : vp === "mixed" ? `세로형 휴대전화(412×892)와 ${pl === "web" ? "데스크톱 브라우저" : "가로형 태블릿"}(1280×800)을 모두 지원하며, 이름이 같은 화면은 서로 다른 너비의 동일한 화면이므로 반응형으로 구현하고` : "레이아웃은 자유 배치이며"}, ${both ? "라이트 모드와 다크 모드를 모두 지원하고 기기의 시스템 설정을 따른다" : `${dark ? "다크" : "라이트"} 모드만 지원한다`}.`,
+-    platform: (pl: Platform) => (pl === "web" ? "브라우저에서 실행되는 웹 앱으로 구현한다." : "Android 네이티브 앱으로 구현한다."),
++    target: (vp: Viewport, pl: Platform, dark: boolean, both: boolean) => `${vp === "phone" ? "세로형 휴대전화 화면(412×892dp)을 대상으로 하며" : vp === "desktop" ? `${byPlatform(pl, { android: "가로형 태블릿", web: "데스크톱 브라우저", apple: "iPad 가로 화면 또는 Mac 창", wpf: "Windows 데스크톱 창" })} 화면(1280×800 기준)을 대상으로 하며` : vp === "mixed" ? `세로형 휴대전화(412×892)와 ${byPlatform(pl, { android: "가로형 태블릿", web: "데스크톱 브라우저", apple: "iPad 가로 화면 또는 Mac 창", wpf: "Windows 데스크톱 창" })}(1280×800)을 모두 지원하며, 이름이 같은 화면은 서로 다른 너비의 동일한 화면이므로 반응형으로 구현하고` : "레이아웃은 자유 배치이며"}, ${both ? "라이트 모드와 다크 모드를 모두 지원하고 기기의 시스템 설정을 따른다" : `${dark ? "다크" : "라이트"} 모드만 지원한다`}.`,
++    platform: (pl: Platform) => byPlatform(pl, { android: "Android 네이티브 앱으로 구현한다.", web: "브라우저에서 실행되는 웹 앱으로 구현한다.", apple: "Apple 플랫폼(iPhone, iPad, Mac)용 SwiftUI 네이티브 앱으로 구현한다.", wpf: "WPF(.NET 8 이상, MVVM)로 Windows 데스크톱 앱을 구현한다." }),
+     schemeHead: (dark: boolean) => (dark ? "다크 색상 구성:" : "라이트 색상 구성:"),
+     sketch: "아래 화면 구성은 의도를 전달하는 대략적인 스케치이며 완성 사양이 아니다. 정적인 그림처럼 복제하지 말고 이 종류의 제품에 일반적으로 필요한 기능을 갖춘 실제 사용 가능한 앱으로 완성한다.",
+     hColor: "## 색상",
+-    dynamic: (pl: Platform) => pl === "web" ? "동적 색상을 사용한다. 브라우저나 운영체제에서 사용자의 강조 색상을 제공하면 이를 기준으로 Material 3 색상 구성을 생성하고, 사용할 수 없으면 아래 색상으로 대체한다." : "동적 색상을 사용한다. Android 12 이상에서는 사용자 배경화면에서 생성된 색상 구성(dynamicLightColorScheme / dynamicDarkColorScheme)을 적용하고 사용할 수 없는 기기에서는 아래 색상을 대체 값으로 사용한다.",
++    dynamic: (pl: Platform) =>
++      byPlatform(pl, {
++        android: "동적 색상을 사용한다. Android 12 이상에서는 사용자 배경화면에서 생성된 색상 구성(dynamicLightColorScheme / dynamicDarkColorScheme)을 적용하고 사용할 수 없는 기기에서는 아래 색상을 대체 값으로 사용한다.",
++        web: "동적 색상을 사용한다. 브라우저나 운영체제에서 사용자의 강조 색상을 제공하면 이를 기준으로 Material 3 색상 구성을 생성하고, 사용할 수 없으면 아래 색상으로 대체한다.",
++        apple: "동적 색상을 사용한다. 시스템 강조 색상(Color.accentColor)을 기준으로 Material 3 색상 구성을 생성하고, 사용할 수 없으면 아래 색상으로 대체한다.",
++        wpf: "동적 색상을 사용한다. Windows 강조 색상(UISettings 등)을 기준으로 Material 3 색상 구성을 생성하고, 사용할 수 없으면 아래 색상으로 대체한다.",
++      }),
+     colorIntro: (label: string, fallback: boolean, th: Theme) => {
+       const scheme = `Material 3 ${th.bothModes ? "라이트 및 다크" : th.dark ? "다크" : "라이트"} 색상 구성${th.contrast === "high" ? "(고대비)" : th.contrast === "medium" ? "(중간 대비)" : ""}`;
+       return `${fallback ? "대체 테마" : "테마"}는 ${label} 계열이다. ${scheme}에 다음 색상을 설정하고 모든 UI 색상을 해당 역할로 참조한다.`;
+@@ -1805,28 +1815,28 @@ export const isPromptOption = (v: unknown): v is PromptOption => PROMPT_OPTIONS.
+ export const promptOptionsOf = (doc: Pick<Doc, "promptOptions">): PromptOption[] => (doc.promptOptions ? doc.promptOptions.filter(isPromptOption) : DEFAULT_PROMPT_OPTIONS);
+ export const PROMPT_OPTION_TEXT: Record<Lang, Record<PromptOption, { label: string; icon: string; line: string | ((pl: Platform) => string) }>> = {
+   ja: {
+-    deliverable: { label: "検証不要・成果物のみ", icon: "package_2", line: (pl) => `${pl === "web" ? "ブラウザでの" : "エミュレータや実機での"}動作検証は不要。実装が終わったら${pl === "web" ? "production build を実行し、その出力" : "署名済みの release APK "}を成果物として提供する。` },
++    deliverable: { label: "検証不要・成果物のみ", icon: "package_2", line: (pl) => byPlatform(pl, { android: "エミュレータや実機での動作検証は不要。実装が終わったら署名済みの release APK を成果物として提供する。", web: "ブラウザでの動作検証は不要。実装が終わったら production build を実行し、その出力を成果物として提供する。", apple: "シミュレータや実機での動作検証は不要。実装が終わったら Release ビルドを Xcode でアーカイブし、それを成果物として提供する。", wpf: "アプリを起動しての動作検証は不要。実装が終わったら dotnet publish -c Release（自己完結、win-x64）を実行し、その出力を成果物として提供する。" }) },
+     tests: { label: "テストを書く", icon: "science", line: "主要なロジックにユニットテストを書き、すべて通る状態で提出する。" },
+     darkMode: { label: "ダークモード対応", icon: "dark_mode", line: "ライトとダークの両方のカラースキームに対応し、システム設定に追従する。" },
+     languages: { label: "日本語と英語", icon: "translate", line: "UI の文言は日本語と英語の両方を用意し、端末の言語設定に追従する。" },
+     offline: { label: "オフライン対応", icon: "cloud_off", line: "ネットワークがなくても主要な機能が使えるようにし、必要なら再接続時に同期する。" },
+   },
+   en: {
+-    deliverable: { label: "No verification, deliverable only", icon: "package_2", line: (pl) => `Do not verify ${pl === "web" ? "in a browser" : "on an emulator or a device"}. When the implementation is done, ${pl === "web" ? "run the production build and provide its output" : "produce a signed release APK"} as the deliverable.` },
++    deliverable: { label: "No verification, deliverable only", icon: "package_2", line: (pl) => byPlatform(pl, { android: "Do not verify on an emulator or a device. When the implementation is done, produce a signed release APK as the deliverable.", web: "Do not verify in a browser. When the implementation is done, run the production build and provide its output as the deliverable.", apple: "Do not verify on a simulator or a device. When the implementation is done, archive a Release build in Xcode as the deliverable.", wpf: "Do not verify by running the app. When the implementation is done, run dotnet publish -c Release (self-contained, win-x64) and provide its output as the deliverable." }) },
+     tests: { label: "Write tests", icon: "science", line: "Write unit tests for the main logic and hand it over with all of them passing." },
+     darkMode: { label: "Dark mode", icon: "dark_mode", line: "Support both the light and the dark color scheme, following the system setting." },
+     languages: { label: "Japanese and English", icon: "translate", line: "Provide the UI text in both Japanese and English, following the device language." },
+     offline: { label: "Works offline", icon: "cloud_off", line: "Keep the main features usable without a network, syncing when it returns if needed." },
+   },
+   zh: {
+-    deliverable: { label: "无需验证，仅交付成果", icon: "package_2", line: (pl) => `不需要在${pl === "web" ? "浏览器" : "模拟器或真机"}上验证。实现完成后${pl === "web" ? "运行 production build 并提供其输出" : "生成已签名的 release APK "}作为交付物。` },
++    deliverable: { label: "无需验证，仅交付成果", icon: "package_2", line: (pl) => byPlatform(pl, { android: "不需要在模拟器或真机上验证。实现完成后生成已签名的 release APK 作为交付物。", web: "不需要在浏览器上验证。实现完成后运行 production build 并提供其输出作为交付物。", apple: "不需要在模拟器或真机上验证。实现完成后用 Xcode 归档 Release 构建作为交付物。", wpf: "不需要运行程序验证。实现完成后执行 dotnet publish -c Release（自包含，win-x64）并提供其输出作为交付物。" }) },
+     tests: { label: "编写测试", icon: "science", line: "为主要逻辑编写单元测试，并在全部通过的状态下交付。" },
+     darkMode: { label: "支持深色模式", icon: "dark_mode", line: "同时支持浅色与深色配色方案，并跟随系统设置。" },
+     languages: { label: "日语和英语", icon: "translate", line: "UI 文案同时提供日语和英语，并跟随设备语言设置。" },
+     offline: { label: "支持离线", icon: "cloud_off", line: "在没有网络时也能使用主要功能，必要时在重新连接后同步。" },
+   },
+   ko: {
+-    deliverable: { label: "검증 없이 결과물만", icon: "package_2", line: (pl) => `${pl === "web" ? "브라우저" : "에뮬레이터나 실제 기기"} 동작 검증은 필요 없다. 구현 후 ${pl === "web" ? "production build를 실행하고 그 출력" : "서명된 release APK"}을 결과물로 제공한다.` },
++    deliverable: { label: "검증 없이 결과물만", icon: "package_2", line: (pl) => byPlatform(pl, { android: "에뮬레이터나 실제 기기 동작 검증은 필요 없다. 구현 후 서명된 release APK을 결과물로 제공한다.", web: "브라우저 동작 검증은 필요 없다. 구현 후 production build를 실행하고 그 출력을 결과물로 제공한다.", apple: "시뮬레이터나 실제 기기 동작 검증은 필요 없다. 구현 후 Xcode로 Release 빌드를 아카이브해 결과물로 제공한다.", wpf: "앱을 실행해 검증할 필요는 없다. 구현 후 dotnet publish -c Release(자체 포함, win-x64)를 실행하고 그 출력을 결과물로 제공한다." }) },
+     tests: { label: "테스트 작성", icon: "science", line: "주요 로직에 단위 테스트를 작성하고 모두 통과하는 상태로 제출한다." },
+     darkMode: { label: "다크 모드 지원", icon: "dark_mode", line: "라이트와 다크 색상 스킴을 모두 지원하고 시스템 설정을 따른다." },
+     languages: { label: "일본어와 영어", icon: "translate", line: "UI 문구를 일본어와 영어로 모두 준비하고 기기 언어 설정을 따른다." },
+@@ -1914,7 +1924,7 @@ export function buildPrompt(doc: Doc, widths: Record<string, number>, onlyFrameI
+       }
+     }
+   const styleNotes = kindsUsed
+-    .map((k) => (k === "navRail" && wideRail ? `${legacyRail ? `${STYLE_NOTES[lang].navRail} ` : ""}${WIDE_RAIL_STYLE[lang]}` : (platform === "web" && STYLE_NOTES_WEB[lang][k]) || STYLE_NOTES[lang][k]))
++    .map((k) => (k === "navRail" && wideRail ? `${legacyRail ? `${STYLE_NOTES[lang].navRail} ` : ""}${WIDE_RAIL_STYLE[lang]}` : (platform !== "android" && STYLE_NOTES_WEB[lang][k]) || STYLE_NOTES[lang][k]))
+     .filter((s): s is string => !!s);
+ 
+   // isProject deliberately accepts legacy minimal documents without title or brief
+diff --git a/lib/tokens.ts b/lib/tokens.ts
+index dd7c558..cb7ded3 100644
+--- a/lib/tokens.ts
++++ b/lib/tokens.ts
+@@ -2413,12 +2413,16 @@ export type Group = {
+ export type FrameMode = "blank" | "phone";
+ 
+ /** where the generated prompt asks for the app to be built */
+-export type Platform = "android" | "web";
++export type Platform = "android" | "web" | "apple" | "wpf";
++export const PLATFORMS: Platform[] = ["android", "web", "apple", "wpf"];
+ export const DEFAULT_PLATFORM: Platform = "android";
+-export const isPlatform = (v: unknown): v is Platform => v === "android" || v === "web";
+-/** The target the prompt assumes when the author has not picked one: the web as
+- *  soon as a desktop screen exists, Android otherwise. */
+-export const defaultPlatformOf = (frames: Frame[], mode: FrameMode): Platform => (mode === "phone" && frames.some((f) => !isPhoneFrame(f)) ? "web" : DEFAULT_PLATFORM);
++export const isPlatform = (v: unknown): v is Platform => PLATFORMS.includes(v as Platform);
++/** One value per target, so a new target cannot be forgotten in a two-way ternary. */
++export const byPlatform = <T,>(pl: Platform, m: Record<Platform, T>): T => m[pl];
++/** The target the prompt assumes when the author has not picked one: WPF when every
++ *  screen is a Windows window, the web as soon as a desktop screen exists, Android otherwise. */
++export const defaultPlatformOf = (frames: Frame[], mode: FrameMode): Platform =>
++  mode === "phone" && frames.length > 0 && frames.every(isWindowsFrame) ? "wpf" : mode === "phone" && frames.some((f) => !isPhoneFrame(f)) ? "web" : DEFAULT_PLATFORM;
+ 
+ export type Doc = {
+   groups: Group[];
+diff --git a/public/agent.md b/public/agent.md
+index b0fbcc3..0d02b0a 100644
+--- a/public/agent.md
++++ b/public/agent.md
+@@ -43,7 +43,7 @@ Rough placement is fine. The person presses **Tidy** and bars snap to the edges,
+   "title": "Recipes",              // the app's name
+   "brief": "Save and search recipes.",   // one or two sentences on what the app is for (optional)
+   "frame": "phone",                // always "phone"
+-  "platform": "android",           // "android" (default) or "web"
++  "platform": "android",           // "android" (default), "web", "apple" (SwiftUI) or "wpf" (Windows)
+   "paletteKey": "purple",          // "purple" | "blue" | "green" | "coral" | "amber" | "teal" | "mono"
+   "theme": { "dark": false, "bothModes": true, "contrast": "standard", "shape": "rounded", "font": "roboto", "emphasized": false, "motion": "expressive" },
+   "frames": [ /* screens */ ],

@@ -117,6 +117,12 @@ test("Open as Text shows the JSON in a text editor", async () => {
   assert.strictEqual(JSON.parse(ed.document.getText()).doc.title, "D");
 });
 
+test("the MCP server is listed in VS Code's MCP servers (1.101+)", async () => {
+  const pkg = vscode.extensions.all.find((e) => e.id.toLowerCase() === "toperking.claude-app-canvas-vscode").packageJSON;
+  assert.deepStrictEqual(pkg.contributes.mcpServerDefinitionProviders.map((p) => p.id), ["m3e.mcp"]);
+  if (typeof vscode.lm?.registerMcpServerDefinitionProvider === "function") assert.strictEqual(await exec("m3e._test.mcp"), true);
+});
+
 exports.run = async () => {
   const failures = [];
   for (const c of cases) {

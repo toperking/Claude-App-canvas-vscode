@@ -1,6 +1,6 @@
 {
-  "displayName": "Claude App Canvas (Unofficial)",
-  "description": "Unofficial community build of M3E Canvas, not made by Anthropic: sketch Material 3 Expressive screens inside VS Code, offline, saved as .m3e files, and turn them into prompts.",
+  "displayName": "Claude App Canvas",
+  "description": "Community build of M3E Canvas (not made by Anthropic): sketch Material 3 Expressive screens inside VS Code, offline, saved as .m3e files, and turn them into prompts.",
   "category": "M3E",
   "cmd.openCanvas": "Open Canvas",
   "cmd.newDesignFile": "New Design File",
@@ -8,12 +8,14 @@
   "editor.displayName": "M3E Canvas",
   "view.container": "Claude App Canvas",
   "view.home": "Designs",
-  "view.home.welcome": "Sketch Material 3 Expressive screens and turn them into prompts.\n[Open Canvas](command:m3e.openCanvas)\n[New Design File](command:m3e.newDesignFile)\n[Import Design](command:m3e.importDesign)\nDesigns are saved as .m3e files; double-click one in the Explorer to open it on the canvas.",
+  "view.home.welcome": "Sketch Material 3 Expressive screens and turn them into prompts.\n[Open Canvas](command:m3e.openCanvas)\n[New Design File](command:m3e.newDesignFile)\n[Import Design](command:m3e.importDesign)\n[Register MCP Server with Claude Code / Codex](command:m3e.registerMcp)\nDesigns are saved as .m3e files; double-click one in the Explorer to open it on the canvas.",
   "cmd.openOnCanvas": "Open on Canvas",
   "cmd.openAsText": "Open as Text",
   "cmd.revealInExplorer": "Reveal in Explorer",
   "cmd.removeRecent": "Remove from Recent",
   "cmd.clearRecent": "Clear Recent",
   "cmd.refresh": "Refresh",
-  "cmd.toggleDesignMode": "Toggle Design Mode"
+  "cmd.toggleDesignMode": "Toggle Design Mode",
+  "cmd.registerMcp": "Register MCP Server with Claude Code / Codex",
+  "cmd.unregisterMcp": "Remove MCP Server from Claude Code / Codex"
 }

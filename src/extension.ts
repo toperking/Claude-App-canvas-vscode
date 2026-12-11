@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { M3eEditorProvider } from "./m3eEditor";
 import { Design, M3eFormatError, designFromShareLink, parseDesign, serializeDesign } from "./m3eFile";
 import { openCanvasPanel } from "./panel";
+import { linkHandler, registerInVsCode, registerWithAgents, stableServer, unregisterFromAgents } from "./mcp";
 import { freeName } from "./recent";
 import { AppServer, startAppServer } from "./server";
 import { DesignTree, targetUri } from "./sidebar";
@@ -97,6 +98,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const d = editor.provider.documents.get(uri);
         return d && { design: d.design, dirty: d.dirty };
       }),
+      vscode.commands.registerCommand("m3e._test.mcp", () => !!mcp),
       vscode.commands.registerCommand("m3e._test.tree", async () => {
         const out: Record<string, string[]> = {};
         for (const g of await tree.getChildren()) {
@@ -132,6 +134,9 @@ export function activate(context: vscode.ExtensionContext): void {
       if (uri) return tree.removeRecent(uri);
     }),
     vscode.commands.registerCommand("m3e.clearRecent", () => tree.clearRecent()),
+    vscode.commands.registerCommand("m3e.registerMcp", () => registerWithAgents(context)),
+    vscode.commands.registerCommand("m3e.unregisterMcp", unregisterFromAgents),
+    vscode.window.registerUriHandler(linkHandler((doc) => saveAndOpen({ doc, before: null }, fileName(doc.title)))),
     vscode.commands.registerCommand("m3e.refresh", () => tree.refresh()),
     /* design mode: the canvas takes the whole window, side bar and panel hidden; again to restore */
     vscode.commands.registerCommand("m3e.toggleDesignMode", () => vscode.commands.executeCommand("workbench.action.toggleMaximizeEditorGroup")),
@@ -140,6 +145,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.createTreeView("m3e.home", { treeDataProvider: tree, showCollapseAll: true }),
     { dispose: () => void server?.then((s) => s.close()) },
   );
+  const mcp = registerInVsCode(context);
+  if (mcp) context.subscriptions.push(mcp);
+  /* keeps the copy Claude Code and Codex start up to date after the extension updates */
+  stableServer(context).catch(() => undefined);
 }
 
 /** Always-visible shortcut in the status bar that opens the canvas. */

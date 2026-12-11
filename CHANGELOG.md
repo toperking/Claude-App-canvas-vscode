@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.5 (2026-12-11)
+
+- **Apple and WPF build targets** in the prompt panel, next to Android and Web. Apple asks for a native SwiftUI app for iPhone, iPad and Mac (SwiftData, Xcode archive); WPF asks for a .NET 8+ MVVM Windows desktop app (MaterialDesignInXamlToolkit, `dotnet publish`). A design whose screens are all Windows windows now defaults to WPF. The chosen target shows its name; the others are icons with a tooltip, so all four fit the panel.
+
+## 0.2.4 (2026-12-11)
+
+- **MCP server for AI agents, built in.** It is listed in VS Code's **MCP: List Servers** as *Claude App Canvas* and runs on VS Code's own Node, so agents inside VS Code can use it with nothing else installed. **Register MCP Server with Claude Code / Codex** (sidebar, editor title menu, Command Palette) adds it to Claude Code and Codex with their own `mcp add`; it needs Node.js 20 or later for them. The server stays at a fixed path, so an extension update needs no new registration.
+- The links an agent hands back open in VS Code (`vscode://…/open#docz=…`): click one, choose where to save, and the design opens on the canvas.
+- **Windows window frames**: next to Phone and Desktop, a third frame kind with a Windows 11 title bar (app name; minimize, maximize, close). Sizes 1366×768, 1920×1080, 1280×720, or **Custom** (640×480 – 3840×2160). Exported PNGs include the title bar, and the prompt asks for a resizable Windows desktop window.
+- A light / dark button in the canvas toolbar.
+- **Ask an AI** is removed from the canvas: designs are drawn by an agent through the MCP server.
+- Display name is **Claude App Canvas** (the description still says it is not made by Anthropic).
+
 ## 0.2.3 (2026-12-11)
 
 - The sidebar is now **Designs**: designs you opened lately (kept between sessions) and every `.m3e` in the workspace. Click one to open it on the canvas; hover for **Open as Text**, **Remove from Recent**; right-click for **Reveal in Explorer**. Title bar: new, open canvas, import, refresh, clear recent.

@@ -1,0 +1,778 @@
+diff --git a/app/Editor.tsx b/app/Editor.tsx
+index 0258221..57f51f2 100644
+--- a/app/Editor.tsx
++++ b/app/Editor.tsx
+@@ -61,6 +61,7 @@ import {
+   frameOfGroup,
+   framePresetPatch,
+   frameRadius,
++  frameChromeTop,
+   frameRect,
+   frameSizeOf,
+   frameLengthOf,
+@@ -111,6 +112,7 @@ import {
+ } from "@/lib/tokens";
+ import { Icon, M3Node, MeasuredContent } from "@/components/M3Node";
+ import { FrameStatic } from "@/components/FrameStatic";
++import { WindowTitleBar } from "@/components/WindowTitleBar";
+ import { CORNER_GAIN, CORNERS, HandleSide, SizeHandles } from "@/components/SizeHandles";
+ import { LayersPanel } from "@/components/Layers";
+ import { FrameSizePicker, Inspector } from "@/components/Inspector";
+@@ -1260,7 +1262,7 @@ export default function Editor({
+     const fs = framesRef.current;
+     if (frameRef.current === "phone" && fs.length > 0) {
+       x0 = Math.min(...fs.map((f) => f.x)) - BEZEL;
+-      y0 = Math.min(...fs.map((f) => f.y)) - BEZEL - FRAME_LABEL_H;
++      y0 = Math.min(...fs.map((f) => f.y - frameChromeTop(f))) - BEZEL - FRAME_LABEL_H;
+       x1 = Math.max(...fs.map((f) => frameRect(f).r)) + BEZEL;
+       y1 = Math.max(...fs.map((f) => frameRect(f).b)) + BEZEL;
+     }
+@@ -3211,15 +3213,19 @@ export default function Editor({
+     setFrames((fs) => fs.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+   };
+ 
+-  const setFramePreset = (id: string, preset: FramePreset) => {
++  const setFramePreset = (id: string, preset: FramePreset, size?: { w: number; h: number }) => {
+     const current = framesRef.current.find((f) => f.id === id);
+     if (!current) return;
+-    const sized = { ...current, ...framePresetPatch(preset) };
++    const sized = { ...current, ...framePresetPatch(preset, size) };
+     /* a screen no longer than its new device does not scroll any more */
+     const next = sized.length !== undefined && sized.length <= frameSizeOf(sized).h ? { ...sized, length: undefined } : sized;
+     const before = frameSizeOf(current);
+     const after = frameSizeOf(next);
+-    if (before.w === after.w && before.h === after.h) return;
++    if (before.w === after.w && before.h === after.h) {
++      /* the same size as another kind of screen: only what it is drawn as changes */
++      if (current.device !== next.device) patchFrame(id, { device: next.device });
++      return;
++    }
+     const frames = framesRef.current;
+     /* the screens to the right move over, parts take the sizes the new screen calls for,
+      * and the screen is laid out again by the tidy rules */
+@@ -3555,7 +3561,7 @@ export default function Editor({
+       await document.fonts?.ready;
+       const el = document.querySelector<HTMLElement>(`[data-export="${f.id}"]`);
+       if (!el) return;
+-      const url = await toPng(el, { pixelRatio: 2, cacheBust: true, width: frameSizeOf(f).w, height: frameLengthOf(f) });
++      const url = await toPng(el, { pixelRatio: 2, cacheBust: true, width: frameSizeOf(f).w, height: frameLengthOf(f) + frameChromeTop(f) });
+       const a = document.createElement("a");
+       a.href = url;
+       a.download = `${f.name || "screen"}.png`;
+@@ -3598,13 +3604,13 @@ export default function Editor({
+     const { w } = frameSizeOf(f);
+     const h = frameLengthOf(f);
+     const boxW = w + BEZEL * 2;
+-    const boxH = h + BEZEL * 2 + FRAME_LABEL_H;
++    const boxH = h + BEZEL * 2 + FRAME_LABEL_H + frameChromeTop(f);
+     const v = viewRef.current;
+     const left = (f.x - BEZEL) * v.z + v.x;
+-    const top = (f.y - BEZEL - FRAME_LABEL_H) * v.z + v.y;
++    const top = (f.y - frameChromeTop(f) - BEZEL - FRAME_LABEL_H) * v.z + v.y;
+     if (left >= GLIDE_PAD && top >= GLIDE_TOP && left + boxW * v.z <= r.width - GLIDE_PAD && top + boxH * v.z <= r.height - GLIDE_PAD) return;
+     const z = clamp(Math.min((r.width - GLIDE_PAD * 2) / boxW, (r.height - GLIDE_TOP - GLIDE_PAD) / boxH, v.z), MIN_Z, MAX_Z);
+-    glide({ x: (r.width - boxW * z) / 2 - (f.x - BEZEL) * z, y: GLIDE_TOP + (r.height - GLIDE_TOP - GLIDE_PAD - boxH * z) / 2 - (f.y - BEZEL - FRAME_LABEL_H) * z, z });
++    glide({ x: (r.width - boxW * z) / 2 - (f.x - BEZEL) * z, y: GLIDE_TOP + (r.height - GLIDE_TOP - GLIDE_PAD - boxH * z) / 2 - (f.y - frameChromeTop(f) - BEZEL - FRAME_LABEL_H) * z, z });
+   };
+   const openPreview = (startId?: string | null) => {
+     if (frame !== "phone") {
+@@ -4632,6 +4638,8 @@ export default function Editor({
+                   const { w, h: fold } = frameSizeOf(f);
+                   const h = frameLengthOf(f);
+                   const radius = frameRadius(f);
++                  /* a Windows window wears its title bar above the screen, inside the bezel */
++                  const chrome = frameChromeTop(f);
+                   return (
+                     <div
+                       key={f.id}
+@@ -4643,7 +4651,7 @@ export default function Editor({
+                         style={{
+                           position: "absolute",
+                           left: -BEZEL,
+-                          top: -BEZEL - FRAME_LABEL_H,
++                          top: -BEZEL - FRAME_LABEL_H - chrome,
+                           height: FRAME_LABEL_H,
+                           /* follows the zoom, softened: a little larger when zoomed out, a little smaller when zoomed in */
+                           transform: `scale(${clamp(1 / view.z, 0.7, 1.4)})`,
+@@ -4663,7 +4671,7 @@ export default function Editor({
+                         }}
+                       >
+                         <div onPointerDown={(e) => e.stopPropagation()}>
+-                          <FrameSizePicker frame={f} onChange={(preset) => setFramePreset(f.id, preset)} palette={p} compact />
++                          <FrameSizePicker frame={f} onChange={(preset, size) => setFramePreset(f.id, preset, size)} palette={p} compact />
+                         </div>
+                         {f.name || t("screen", lang)}
+                       </div>
+@@ -4672,10 +4680,10 @@ export default function Editor({
+                         style={{
+                           position: "absolute",
+                           left: -BEZEL,
+-                          top: -BEZEL,
++                          top: -BEZEL - chrome,
+                           overflow: "hidden",
+                           width: w + BEZEL * 2,
+-                          height: h + BEZEL * 2,
++                          height: h + BEZEL * 2 + chrome,
+                           borderRadius: radius + BEZEL,
+                           /* the chosen screen's bezel is painted in the theme's primary; the others stay dark */
+                           backgroundColor: on ? p.primary : p.inverseSurface,
+@@ -4688,15 +4696,20 @@ export default function Editor({
+                         }}
+                       >
+                         <AnimatePresence>{aiFrameId === f.id && <ThinkingRing key="ring" p={p} frame={f} />}</AnimatePresence>
++                        {chrome > 0 && (
++                          <div style={{ position: "absolute", left: BEZEL, top: BEZEL, borderRadius: `${radius}px ${radius}px 0 0`, overflow: "hidden" }}>
++                            <WindowTitleBar title={f.name || t("screen", lang)} palette={p} width={w} />
++                          </div>
++                        )}
+                         <div
+                           data-screen={f.id}
+                           style={{
+                             position: "absolute",
+                             left: BEZEL,
+-                            top: BEZEL,
++                            top: BEZEL + chrome,
+                             width: w,
+                             height: h,
+-                            borderRadius: radius,
++                            borderRadius: chrome > 0 ? `0 0 ${radius}px ${radius}px` : radius,
+                             background: bg,
+                             overflow: "hidden",
+                             transition: lengthDragId === f.id ? undefined : SIZE_TRANSITION,
+@@ -5209,7 +5222,7 @@ export default function Editor({
+                 <FrameInspector
+                   frame={selectedFrame}
+                   palette={p}
+-                  onSize={(preset) => setFramePreset(selectedFrame.id, preset)}
++                  onSize={(preset, size) => setFramePreset(selectedFrame.id, preset, size)}
+                   onChange={(patch) => patchFrame(selectedFrame.id, patch)}
+                   onDelete={() => deleteFrame(selectedFrame.id)}
+                   onDuplicate={() => duplicateFrame(selectedFrame.id)}
+diff --git a/components/FramePanel.tsx b/components/FramePanel.tsx
+index 13a7aaf..2938427 100644
+--- a/components/FramePanel.tsx
++++ b/components/FramePanel.tsx
+@@ -9,8 +9,9 @@ import {
+   Place,
+   frameLengthOf,
+   frameSizeOf,
+-  isPhoneFrame,
++  isWindowsFrame,
+   onToken,
++  frameIconOf
+ } from "@/lib/tokens";
+ import { popHistory } from "@/lib/ai";
+ import { Icon } from "./M3Node";
+@@ -26,7 +27,7 @@ import {
+   TidyButton,
+   TidyState,
+ } from "./ui";
+-import { AiHooks, FrameSizePicker } from "./Inspector";
++import { AiHooks, FrameSizePicker, WindowSizePicker } from "./Inspector";
+ import { AiIconBtn, PartTabs, Tab } from "./PartPanel";
+ import { COLOR_TOKEN_TEXT, t, useLang } from "@/lib/i18n";
+ import { maxFrameLength } from "@/lib/tidy";
+@@ -113,7 +114,7 @@ function FrameHeader({
+       }}
+     >
+       <Icon
+-        name={isPhoneFrame(frame) ? "smartphone" : "desktop_windows"}
++        name={frameIconOf(frame)}
+         size={20}
+       />
+       <span
+@@ -194,7 +195,7 @@ export function FrameInspector({
+   /** makes the screen run longer than its device, so its body scrolls, or back */
+   onLength: (length: number) => void;
+   ai: AiHooks;
+-  onSize: (preset: FramePreset) => void;
++  onSize: (preset: FramePreset, size?: { w: number; h: number }) => void;
+ }) {
+   const lang = useLang();
+   const [copied, setCopied] = useState(false);
+@@ -275,6 +276,11 @@ export function FrameInspector({
+             </div>
+           </div>
+         </Section>
++        {isWindowsFrame(frame) && (
++          <Section id="frame-window-size" icon="aspect_ratio" title={t("windowSize", lang)} p={p}>
++            <WindowSizePicker key={frame.id} frame={frame} palette={p} onChange={(size) => onSize("windows", size)} />
++          </Section>
++        )}
+         <Section id="frame-style" icon="palette" title={t("style", lang)} p={p}>
+           <ScreenFillRun
+             value={frame.bg ?? "surface"}
+diff --git a/components/FrameStatic.tsx b/components/FrameStatic.tsx
+index 74230a9..05ca98b 100644
+--- a/components/FrameStatic.tsx
++++ b/components/FrameStatic.tsx
+@@ -1,8 +1,9 @@
+ "use client";
+ 
+-import { Frame, GAP, Group, MEASURED, Palette, Radii, baseRadii, connectSpecOf, frameLengthOf, frameOfGroup, frameSizeOf, freeRadii, layoutOf, sizeOf, uniformRadii } from "@/lib/tokens";
++import { Frame, GAP, Group, MEASURED, Palette, Radii, baseRadii, connectSpecOf, frameLengthOf, frameOfGroup, frameSizeOf, freeRadii, isWindowsFrame, layoutOf, sizeOf, uniformRadii } from "@/lib/tokens";
+ import { modalRailOf } from "@/lib/rail";
+ import { M3Static } from "./M3Node";
++import { WindowTitleBar } from "./WindowTitleBar";
+ 
+ /** the corners of one part in a settled connected run: outer at the ends, inner between */
+ const settledRadii = (axis: Group["axis"], first: boolean, last: boolean, outer: number, inner: number): Radii => {
+@@ -33,9 +34,9 @@ export function FrameStatic({
+   const gs = groups.filter((g) => frameOfGroup(g, frames, widths)?.id === f.id);
+   const { w } = frameSizeOf(f);
+   const h = frameLengthOf(f);
+-  return (
++  const screen = (
+     <div
+-      data-export={exportId}
++      data-export={isWindowsFrame(f) ? undefined : exportId}
+       style={{
+         position: "relative",
+         width: w,
+@@ -80,4 +81,12 @@ export function FrameStatic({
+       {gs.some((g) => modalRailOf(g)) && <div aria-hidden style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.32)", pointerEvents: "none", zIndex: 1 }} />}
+     </div>
+   );
++  /* a Windows window is pictured with its title bar, the way it will stand on the desktop */
++  if (!isWindowsFrame(f)) return screen;
++  return (
++    <div data-export={exportId} style={{ display: "flex", flexDirection: "column", width: w }}>
++      <WindowTitleBar title={f.name} palette={p} width={w} />
++      {screen}
++    </div>
++  );
+ }
+diff --git a/components/Inspector.tsx b/components/Inspector.tsx
+index f726231..28207a4 100644
+--- a/components/Inspector.tsx
++++ b/components/Inspector.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useState } from "react";
++import { useEffect, useState } from "react";
+ import {
+   Action,
+   BACK_TARGET,
+@@ -18,9 +18,14 @@ import {
+   isFab,
+   contentWidth,
+   framePresetOf,
++  frameSizeOf,
++  WINDOWS_MAX,
++  WINDOWS_MIN,
++  WINDOWS_SIZES,
++  clampWindowSize,
+   halfWidth,
+-  isPhoneFrame,
+   variantStyle,
++  frameIconOf
+ } from "@/lib/tokens";
+ import { ButtonInspector } from "./ButtonInspector";
+ import { PartInspector } from "./PartInspector";
+@@ -142,7 +147,7 @@ export function FrameSizePicker({
+ }: {
+   frame: Frame;
+   palette: Palette;
+-  onChange: (preset: FramePreset) => void;
++  onChange: (preset: FramePreset, size?: { w: number; h: number }) => void;
+   compact?: boolean;
+ }) {
+   const lang = useLang();
+@@ -151,6 +156,7 @@ export function FrameSizePicker({
+       options={[
+         { key: "phone", icon: "smartphone", label: compact ? undefined : t("phoneFrame", lang), title: t("phoneFrame", lang) },
+         { key: "desktop", icon: "desktop_windows", label: compact ? undefined : t("desktopFrame", lang), title: t("desktopFrame", lang) },
++        { key: "windows", icon: "web_asset", label: compact ? undefined : t("windowsFrame", lang), title: t("windowsFrame", lang) },
+       ]}
+       value={framePresetOf(frame)}
+       onChange={onChange}
+@@ -161,6 +167,110 @@ export function FrameSizePicker({
+   );
+ }
+ 
++/** The size of a Windows window: the common screen sizes as chips, or a width and height typed
++ *  by hand. A typed size lands when focus leaves both fields or Enter is pressed, so one edit is
++ *  one undo step and the screen is laid out once, not at every keystroke. */
++export function WindowSizePicker({
++  frame,
++  palette: p,
++  onChange,
++}: {
++  frame: Frame;
++  palette: Palette;
++  onChange: (size: { w: number; h: number }) => void;
++}) {
++  const lang = useLang();
++  const { w, h } = frameSizeOf(frame);
++  const preset = WINDOWS_SIZES.some((s) => s.w === w && s.h === h);
++  const [custom, setCustom] = useState(!preset);
++  const [text, setText] = useState({ w: String(w), h: String(h) });
++  /* the size can change from elsewhere too (undo, another preset): the fields follow it */
++  useEffect(() => setText({ w: String(w), h: String(h) }), [w, h]);
++  const showCustom = custom || !preset;
++  const commit = () => {
++    const next = clampWindowSize({ w: Number(text.w), h: Number(text.h) });
++    setText({ w: String(next.w), h: String(next.h) });
++    if (next.w !== w || next.h !== h) onChange(next);
++  };
++  const chip = (key: string, label: string, on: boolean, onClick: () => void) => (
++    <button
++      key={key}
++      onClick={onClick}
++      aria-pressed={on}
++      className="m3-press"
++      style={{
++        height: 32,
++        padding: "0 12px",
++        borderRadius: 16,
++        border: on ? "1px solid transparent" : `1px solid ${p.outlineVariant}`,
++        background: on ? p.secondaryContainer : "transparent",
++        color: on ? p.onSecondaryContainer : p.onSurfaceVariant,
++        fontSize: 12,
++        fontWeight: 600,
++        fontVariantNumeric: "tabular-nums",
++        cursor: "pointer",
++      }}
++    >
++      {label}
++    </button>
++  );
++  const field = (axis: "w" | "h") => (
++    <input
++      type="number"
++      inputMode="numeric"
++      aria-label={t(axis === "w" ? "width" : "height", lang)}
++      min={WINDOWS_MIN[axis]}
++      max={WINDOWS_MAX[axis]}
++      value={text[axis]}
++      onChange={(e) => setText({ ...text, [axis]: e.target.value })}
++      onKeyDown={(e) => {
++        if (e.key === "Enter") commit();
++      }}
++      style={{
++        width: 72,
++        height: 32,
++        padding: "0 8px",
++        borderRadius: 8,
++        border: `1px solid ${p.outlineVariant}`,
++        background: p.surfaceContainerHighest,
++        color: p.onSurface,
++        fontSize: 13,
++        fontVariantNumeric: "tabular-nums",
++      }}
++    />
++  );
++  return (
++    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
++      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
++        {WINDOWS_SIZES.map((s) =>
++          chip(`${s.w}x${s.h}`, `${s.w}×${s.h}`, !showCustom && s.w === w && s.h === h, () => {
++            setCustom(false);
++            setText({ w: String(s.w), h: String(s.h) });
++            if (s.w !== w || s.h !== h) onChange(s);
++          }),
++        )}
++        {chip("custom", t("customSize", lang), showCustom, () => setCustom(true))}
++      </div>
++      {showCustom && (
++        <div
++          /* lands when focus leaves the pair, so moving from width to height does not apply half a size */
++          onBlur={(e) => {
++            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
++          }}
++          style={{ display: "flex", alignItems: "center", gap: 6, color: p.onSurfaceVariant, fontSize: 13 }}
++        >
++          {field("w")}
++          <span>×</span>
++          {field("h")}
++          <span style={{ fontSize: 11 }}>
++            {WINDOWS_MIN.w}×{WINDOWS_MIN.h} – {WINDOWS_MAX.w}×{WINDOWS_MAX.h}
++          </span>
++        </div>
++      )}
++    </div>
++  );
++}
++
+ function FrameChips({
+   frames,
+   value,
+@@ -211,7 +321,7 @@ function FrameChips({
+     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+       {chip(null, t("none", lang), "block")}
+       {back && chip(BACK_TARGET, t("goBack", lang), "arrow_back")}
+-      {frames.map((f) => chip(f.id, f.name || t("screen", lang), isPhoneFrame(f) ? "smartphone" : "desktop_windows"))}
++      {frames.map((f) => chip(f.id, f.name || t("screen", lang), frameIconOf(f)))}
+     </div>
+   );
+ }
+diff --git a/components/Layers.tsx b/components/Layers.tsx
+index f8a07b4..dd20e1a 100644
+--- a/components/Layers.tsx
++++ b/components/Layers.tsx
+@@ -2,7 +2,7 @@
+ 
+ import { ReactNode, useMemo, useState } from "react";
+ import { Reorder, useDragControls } from "motion/react";
+-import { Frame, Group, Item, KIND_SPEC, Palette, explodeGroup, isPhoneFrame } from "@/lib/tokens";
++import { Frame, Group, Item, KIND_SPEC, Palette, explodeGroup, frameIconOf } from "@/lib/tokens";
+ import { Icon } from "./M3Node";
+ import { Select } from "./ui";
+ import { Lang, KIND_TEXT, t, useLang } from "@/lib/i18n";
+@@ -297,7 +297,7 @@ export function LayersPanel({
+         /* the screen whose layers are listed, picked from a dropdown the way a tap's target is */
+         <div style={{ padding: "12px 12px 4px", flex: "0 0 auto" }}>
+           <Select
+-            options={frames.map((f) => ({ key: f.id, label: f.name || t("screen", lang), icon: isPhoneFrame(f) ? "smartphone" : "desktop_windows" }))}
++            options={frames.map((f) => ({ key: f.id, label: f.name || t("screen", lang), icon: frameIconOf(f) }))}
+             value={frameId && frames.some((f) => f.id === frameId) ? frameId : frames[0].id}
+             onChange={onFrame}
+             p={p}
+diff --git a/components/PartPanel.tsx b/components/PartPanel.tsx
+index cd7d7b7..1479307 100644
+--- a/components/PartPanel.tsx
++++ b/components/PartPanel.tsx
+@@ -25,7 +25,6 @@ import {
+   defaultTabsFor,
+   halfWidth,
+   isFab,
+-  isPhoneFrame,
+   listStyleOf,
+   listStylePatch,
+   onToken,
+@@ -34,6 +33,7 @@ import {
+   scaleR,
+   sizeOf,
+   variantStyle,
++  frameIconOf
+ } from "@/lib/tokens";
+ import { Lang } from "@/lib/i18n";
+ import { Icon, boxStyle } from "./M3Node";
+@@ -380,7 +380,7 @@ export function actionOptionsOf(item: Item, frame: Frame | null, frames: Frame[]
+     ...[...frames]
+       .sort((a, b) => a.x - b.x || a.y - b.y)
+       .filter((f) => f.id !== frame?.id)
+-      .map((f) => ({ key: f.id, label: f.name || t("screen", lang), icon: isPhoneFrame(f) ? "smartphone" : "desktop_windows" })),
++      .map((f) => ({ key: f.id, label: f.name || t("screen", lang), icon: frameIconOf(f) })),
+   ];
+ }
+ 
+diff --git a/components/Preview.tsx b/components/Preview.tsx
+index 09bed2a..958cb6c 100644
+--- a/components/Preview.tsx
++++ b/components/Preview.tsx
+@@ -2,7 +2,7 @@
+ 
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+ import type { Item, Kind } from "@/lib/tokens";
+-import { RIPPLE_KINDS } from "@/lib/tokens";
++import { RIPPLE_KINDS, frameIconOf } from "@/lib/tokens";
+ import { AnimatePresence, animate, motion, useMotionValue, useTransform, useReducedMotion, useIsPresent } from "motion/react";
+ import type { TargetAndTransition, Variants } from "motion/react";
+ import {
+@@ -1738,7 +1738,7 @@ export function Preview({
+                         }}
+                       >
+                         <span style={{ width: 18, display: "inline-flex" }}>
+-                          {on ? <Icon name="check" size={18} /> : <Icon name={isPhoneFrame(f) ? "smartphone" : "desktop_windows"} size={18} />}
++                          {on ? <Icon name="check" size={18} /> : <Icon name={frameIconOf(f)} size={18} />}
+                         </span>
+                         {f.name || t("screen", lang)}
+                       </button>
+diff --git a/components/WindowTitleBar.tsx b/components/WindowTitleBar.tsx
+new file mode 100644
+index 0000000..148d73d
+--- /dev/null
++++ b/components/WindowTitleBar.tsx
+@@ -0,0 +1,40 @@
++"use client";
++
++import { Palette, WINDOWS_TITLE_H } from "@/lib/tokens";
++import { Icon } from "./M3Node";
++
++/** the caption buttons of a Windows 11 window, each 46 wide as the system draws them */
++const CAPTION_BUTTONS = ["remove", "crop_square", "close"] as const;
++
++/** The title bar of a Windows 11 app window: the app's name on the left, minimize, maximize
++ *  and close on the right. Drawn for the look only; it does nothing when clicked, so the
++ *  editor can still drag the screen by it. */
++export function WindowTitleBar({ title, palette: p, width }: { title: string; palette: Palette; width: number }) {
++  return (
++    <div
++      aria-hidden
++      style={{
++        width,
++        height: WINDOWS_TITLE_H,
++        display: "flex",
++        alignItems: "center",
++        background: p.surfaceContainer,
++        color: p.onSurface,
++        fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
++        fontSize: 12,
++        userSelect: "none",
++        flex: "none",
++      }}
++    >
++      <span style={{ display: "grid", margin: "0 8px 0 12px" }}>
++        <Icon name="web_asset" size={16} color={p.primary} />
++      </span>
++      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
++      {CAPTION_BUTTONS.map((icon) => (
++        <span key={icon} style={{ width: 46, height: WINDOWS_TITLE_H, display: "grid", placeItems: "center", flex: "none" }}>
++          <Icon name={icon} size={icon === "crop_square" ? 14 : 16} weight={300} />
++        </span>
++      ))}
++    </div>
++  );
++}
+diff --git a/lib/i18n.ts b/lib/i18n.ts
+index 0cf8fe8..0374a62 100644
+--- a/lib/i18n.ts
++++ b/lib/i18n.ts
+@@ -417,6 +417,9 @@ export const UI = {
+   frameSize: { ja: "画面サイズ", en: "Screen size", zh: "屏幕尺寸" },
+   phoneFrame: { ja: "スマホ", en: "Phone", zh: "手机" },
+   desktopFrame: { ja: "デスクトップ", en: "Desktop", zh: "桌面" },
++  windowsFrame: { ja: "Windows ウィンドウ", en: "Windows window", zh: "Windows 视窗" },
++  windowSize: { ja: "ウィンドウサイズ", en: "Window size", zh: "视窗尺寸" },
++  customSize: { ja: "カスタム", en: "Custom", zh: "自订" },
+   // mobile
+   mobileNote: { ja: "フル機能は PC のブラウザで使えます", en: "Full features on a desktop browser", zh: "完整功能请在电脑浏览器中使用" },
+   addButton: { ja: "ボタンを追加", en: "Add button", zh: "添加按钮" },
+@@ -567,7 +570,7 @@ export type UIKey = keyof typeof UI;
+ 
+ /** exported for the parity tests only; read strings through t() */
+ export const KO: Record<UIKey, string> = {
+-  frameSize: "화면 크기", phoneFrame: "휴대전화", desktopFrame: "데스크톱", columnWidth: "휴대전화 한 화면 너비", cornerLeft: "왼쪽 모서리", cornerRight: "오른쪽 모서리", cornersEach: "모서리별로 지정", cornerTl: "왼쪽 위", cornerTr: "오른쪽 위", cornerBl: "왼쪽 아래", cornerBr: "오른쪽 아래",
++  frameSize: "화면 크기", phoneFrame: "휴대전화", desktopFrame: "데스크톱", windowsFrame: "Windows 창", windowSize: "창 크기", customSize: "사용자 지정", columnWidth: "휴대전화 한 화면 너비", cornerLeft: "왼쪽 모서리", cornerRight: "오른쪽 모서리", cornersEach: "모서리별로 지정", cornerTl: "왼쪽 위", cornerTr: "오른쪽 위", cornerBl: "왼쪽 아래", cornerBr: "오른쪽 아래",
+   filled: "채움", tonal: "색조", elevated: "그림자", outlined: "윤곽선", standard: "표준", vibrant: "선명함",
+   styleSurface: "표준", stylePrimary: "기본색", styleSecondary: "보조색",
+   fullscreen: "전체 화면으로 편집", exitFullscreen: "전체 화면 닫기", outline: "구성", screenLook: "화면 색상", scrolling: "스크롤", screenLength: "화면 길이",
+diff --git a/lib/prompt.ts b/lib/prompt.ts
+index a7deb70..72c867f 100644
+--- a/lib/prompt.ts
++++ b/lib/prompt.ts
+@@ -49,6 +49,9 @@ import {
+   cardImageSizeOf,
+   groupBounds,
+   isPhoneFrame,
++  isWindowsFrame,
++  WINDOWS_TITLE_H,
++  WINDOWS_MIN,
+   scrollsOf,
+   isWideRail,
+   normalizeTheme,
+@@ -1581,10 +1584,53 @@ const viewportOf = (frames: Frame[], phone: boolean): Viewport => {
+ const sizeLabel = (f: Frame, vp: Viewport, lang: Lang): string | undefined => {
+   if (vp !== "mixed") return undefined;
+   const { w, h } = frameSizeOf(f);
+-  const kind = isPhoneFrame(f) ? { ja: "スマホ", en: "phone", zh: "手机", ko: "휴대전화" } : { ja: "デスクトップ", en: "desktop", zh: "桌面", ko: "데스크톱" };
++  const kind = isWindowsFrame(f)
++    ? { ja: "Windows ウィンドウ", en: "Windows window", zh: "Windows 视窗", ko: "Windows 창" }
++    : isPhoneFrame(f)
++      ? { ja: "スマホ", en: "phone", zh: "手机", ko: "휴대전화" }
++      : { ja: "デスクトップ", en: "desktop", zh: "桌面", ko: "데스크톱" };
+   return `${kind[lang]} ${w}×${h}`;
+ };
+ 
++/** Screens drawn as Windows app windows. When every screen is one, this line takes the place of
++ *  the phone / browser / tablet target; when they are mixed in, it is said of those screens. */
++const windowsLine = (wins: Frame[], all: boolean, dark: boolean, both: boolean, lang: Lang): string => {
++  const sizes = [...new Set(wins.map((f) => `${frameSizeOf(f).w}×${frameSizeOf(f).h}`))];
++  const names = wins.map((f) => f.name).filter(Boolean);
++  const min = `${WINDOWS_MIN.w}×${WINDOWS_MIN.h}`;
++  const T = WINDOWS_TITLE_H;
++  switch (lang) {
++    case "zh": {
++      const mode = both ? "同时支援浅色与深色模式并跟随系统设定" : `只支援${dark ? "深色" : "浅色"}模式`;
++      const what = `Windows 11 桌面应用程式视窗（工作区 ${sizes.join("、")}，上方是 ${T}px 标题列，左边程式名称，右边最小化、最大化、关闭按钮）`;
++      return all
++        ? `目标为${what}；视窗可调整大小（最小 ${min}），版面随宽度伸缩，使用系统原生视窗框，${mode}。`
++        : `其中${names.length ? `「${names.join("」「")}」` : "部分画面"}是${what}，请做成可调整大小（最小 ${min}）的桌面视窗。`;
++    }
++    case "ja": {
++      const mode = both ? "ライトモードとダークモードの両方に対応し、システム設定に従います" : `${dark ? "ダーク" : "ライト"}モードのみ対応します`;
++      const what = `Windows 11 のデスクトップアプリのウィンドウ（クライアント領域 ${sizes.join("、")}、上に ${T}px のタイトルバー：左にアプリ名、右に最小化・最大化・閉じる）`;
++      return all
++        ? `想定は${what}で、ウィンドウはサイズ変更可能（最小 ${min}）、レイアウトは幅に合わせて伸縮し、ネイティブのウィンドウ枠を使い、${mode}。`
++        : `${names.length ? `「${names.join("」「")}」` : "一部の画面"}は${what}です。サイズ変更可能（最小 ${min}）なデスクトップウィンドウとして実装してください。`;
++    }
++    case "ko": {
++      const mode = both ? "라이트 모드와 다크 모드를 모두 지원하고 시스템 설정을 따른다" : `${dark ? "다크" : "라이트"} 모드만 지원한다`;
++      const what = `Windows 11 데스크톱 앱 창(클라이언트 영역 ${sizes.join(", ")}, 위에 ${T}px 제목 표시줄: 왼쪽 앱 이름, 오른쪽 최소화·최대화·닫기)`;
++      return all
++        ? `${what}을 대상으로 하며, 창 크기를 조절할 수 있고(최소 ${min}) 레이아웃은 너비에 맞춰 늘어나며 기본 창 프레임을 사용하고, ${mode}.`
++        : `${names.length ? names.map((n) => `"${n}"`).join(", ") : "일부 화면"}은 ${what}이며, 크기를 조절할 수 있는(최소 ${min}) 데스크톱 창으로 구현한다.`;
++    }
++    default: {
++      const mode = both ? "support both light and dark mode, following the system setting" : `support ${dark ? "dark" : "light"} mode only`;
++      const what = `a Windows 11 desktop app window (client area ${sizes.join(", ")}, below a ${T}px title bar with the app name on the left and minimize, maximize and close on the right)`;
++      return all
++        ? `Target ${what}; the window is resizable (minimum ${min}), the layout stretches with its width, it uses the native window frame, and you ${mode}.`
++        : `${names.length ? names.map((n) => `"${n}"`).join(", ") : "Some screens"} ${names.length === 1 ? "is" : "are"} ${what}; build ${names.length === 1 ? "it" : "them"} as a resizable desktop window (minimum ${min}).`;
++    }
++  }
++};
++
+ const PH = {
+   ja: {
+     screen: "画面",
+@@ -1876,7 +1922,10 @@ export function buildPrompt(doc: Doc, widths: Record<string, number>, onlyFrameI
+   const title = only ? ph.titleOnly(q(only.name || ph.screen)) : (typeof doc.title === "string" ? doc.title.trim() : "") || ph.titleAll(frames.length);
+   /* the brief arrives as a finished sentence, or as nothing */
+   lines.push(ph.intro(title, typeof doc.brief === "string" ? closed(doc.brief) : ""));
+-  lines.push(ph.target(viewport, platform, th.dark, th.bothModes));
++  const wins = frames.filter(isWindowsFrame);
++  const allWindows = wins.length > 0 && wins.length === frames.length;
++  lines.push(allWindows ? windowsLine(wins, true, th.dark, th.bothModes, lang) : ph.target(viewport, platform, th.dark, th.bothModes));
++  if (wins.length > 0 && !allWindows) lines.push(windowsLine(wins, false, th.dark, th.bothModes, lang));
+   lines.push(ph.platform(platform));
+   lines.push(ph.sketch);
+ 
+diff --git a/lib/tokens.ts b/lib/tokens.ts
+index 65276a2..dd7c558 100644
+--- a/lib/tokens.ts
++++ b/lib/tokens.ts
+@@ -138,6 +138,16 @@ export const PHONE_R = 40;
+ export const DESKTOP_W = 1280;
+ export const DESKTOP_H = 800;
+ export const DESKTOP_R = 28;
++/** a Windows app window: the frame is its client area, with a title bar drawn above it */
++export const WINDOWS_SIZES: readonly { w: number; h: number }[] = [
++  { w: 1366, h: 768 },
++  { w: 1920, h: 1080 },
++  { w: 1280, h: 720 },
++];
++export const WINDOWS_MIN = { w: 640, h: 480 };
++export const WINDOWS_MAX = { w: 3840, h: 2160 };
++export const WINDOWS_R = 8;
++export const WINDOWS_TITLE_H = 32;
+ /** M3 window size classes: a screen this wide is "expanded", where the navigation bar becomes a rail */
+ export const EXPANDED_W = 840;
+ export const isExpanded = (w: number) => w >= EXPANDED_W;
+@@ -2175,6 +2185,8 @@ export type Frame = {
+   bg?: ColorToken;
+   /** what this screen is for, in the author's words; goes into the prompt */
+   note?: string;
++  /** set for a Windows app window; absent for a phone or a desktop browser / tablet screen */
++  device?: "windows";
+   /** what `note` said before the AI rewrote it */
+   noteHistory?: string[];
+   /** frame ids reached by swiping in each direction */
+@@ -2195,15 +2207,30 @@ export const PLACES: { key: Place; icon: string }[] = [
+ ];
+ export const isPlace = (v: unknown): v is Place => v === "top" || v === "center" || v === "bottom" || v === "spread";
+ 
+-export type FramePreset = "phone" | "desktop";
++export type FramePreset = "phone" | "desktop" | "windows";
+ export const frameSizeOf = (f: Frame) => ({ w: f.w ?? PHONE_W, h: f.h ?? PHONE_H });
++export const isWindowsFrame = (f: Frame) => f.device === "windows";
+ export const isPhoneFrame = (f: Frame) => {
++  if (isWindowsFrame(f)) return false;
+   const { w, h } = frameSizeOf(f);
+   return w === PHONE_W && h === PHONE_H;
+ };
+-export const framePresetOf = (f: Frame): FramePreset => (isPhoneFrame(f) ? "phone" : "desktop");
+-export const framePresetPatch = (preset: FramePreset): Pick<Frame, "w" | "h"> =>
+-  preset === "desktop" ? { w: DESKTOP_W, h: DESKTOP_H } : { w: undefined, h: undefined };
++export const framePresetOf = (f: Frame): FramePreset => (isWindowsFrame(f) ? "windows" : isPhoneFrame(f) ? "phone" : "desktop");
++/** a window size typed by hand, kept whole and inside what a Windows window can be */
++export const clampWindowSize = (size: { w: number; h: number }) => {
++  const fit = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo)));
++  return { w: fit(size.w, WINDOWS_MIN.w, WINDOWS_MAX.w), h: fit(size.h, WINDOWS_MIN.h, WINDOWS_MAX.h) };
++};
++export const framePresetPatch = (preset: FramePreset, size?: { w: number; h: number }): Pick<Frame, "w" | "h" | "device"> =>
++  preset === "windows"
++    ? { device: "windows", ...clampWindowSize(size ?? WINDOWS_SIZES[0]) }
++    : preset === "desktop"
++      ? { device: undefined, w: DESKTOP_W, h: DESKTOP_H }
++      : { device: undefined, w: undefined, h: undefined };
++/** the Material Symbol that stands for a screen's kind in lists and pickers */
++export const frameIconOf = (f: Frame) => (isWindowsFrame(f) ? "web_asset" : isPhoneFrame(f) ? "smartphone" : "desktop_windows");
++/** how much the editor draws above the screen itself: a Windows window's title bar */
++export const frameChromeTop = (f: Frame) => (isWindowsFrame(f) ? WINDOWS_TITLE_H : 0);
+ /** the device a screen is drawn for is `frameSizeOf`; the screen itself may run further down,
+  *  and everything laid out on it -- what it holds, where Tidy puts its bars -- goes by this */
+ export const frameLengthOf = (f: Frame) => Math.max(f.length ?? 0, frameSizeOf(f).h);
+@@ -2213,7 +2240,7 @@ export const frameRect = (f: Frame) => {
+   return { l: f.x, t: f.y, r: f.x + w, b: f.y + frameLengthOf(f) };
+ };
+ /** the corner radius of a screen: a phone's rounded glass, a flatter window for the desktop */
+-export const frameRadius = (f: Frame) => (isPhoneFrame(f) ? PHONE_R : DESKTOP_R);
++export const frameRadius = (f: Frame) => (isWindowsFrame(f) ? WINDOWS_R : isPhoneFrame(f) ? PHONE_R : DESKTOP_R);
+ 
+ /** parts that span the screen edge to edge and follow its width when it changes */
+ /** parts that span the screen they are on: the bars, and a carousel, whose row is the screen */
+diff --git a/lib/windowsFrame.test.ts b/lib/windowsFrame.test.ts
+new file mode 100644
+index 0000000..a86f350
+--- /dev/null
++++ b/lib/windowsFrame.test.ts
+@@ -0,0 +1,66 @@
++import { describe, expect, it } from "vitest";
++import { buildPrompt } from "./prompt";
++import {
++  DESKTOP_H,
++  DESKTOP_W,
++  Doc,
++  Frame,
++  WINDOWS_R,
++  WINDOWS_SIZES,
++  WINDOWS_TITLE_H,
++  clampWindowSize,
++  frameChromeTop,
++  framePresetOf,
++  framePresetPatch,
++  frameRadius,
++  isPhoneFrame,
++  isWindowsFrame,
++} from "./tokens";
++
++const frame = (patch: Partial<Frame> = {}): Frame => ({ id: "f", name: "Main", x: 0, y: 0, ...patch });
++
++describe("Windows window frames", () => {
++  it("are told apart by device, not by size", () => {
++    const win = frame(framePresetPatch("windows", { w: 1280, h: 720 }));
++    expect(isWindowsFrame(win)).toBe(true);
++    expect(framePresetOf(win)).toBe("windows");
++    /* a window the size of a phone is still a window */
++    expect(isPhoneFrame(frame({ device: "windows" }))).toBe(false);
++    expect(framePresetOf(frame({ w: DESKTOP_W, h: DESKTOP_H }))).toBe("desktop");
++    expect(framePresetOf(frame())).toBe("phone");
++  });
++
++  it("start at the first common size and keep a typed size inside the limits", () => {
++    expect(framePresetPatch("windows")).toEqual({ device: "windows", ...WINDOWS_SIZES[0] });
++    expect(clampWindowSize({ w: 100, h: 99999 })).toEqual({ w: 640, h: 2160 });
++    expect(clampWindowSize({ w: 1500.4, h: Number.NaN })).toEqual({ w: 1500, h: 480 });
++  });
++
++  it("drop the device when switched back to a phone or a desktop", () => {
++    expect(framePresetPatch("phone")).toEqual({ device: undefined, w: undefined, h: undefined });
++    expect(framePresetPatch("desktop")).toEqual({ device: undefined, w: DESKTOP_W, h: DESKTOP_H });
++  });
++
++  it("wear a title bar and Windows 11 corners", () => {
++    expect(frameChromeTop(frame({ device: "windows" }))).toBe(WINDOWS_TITLE_H);
++    expect(frameChromeTop(frame())).toBe(0);
++    expect(frameRadius(frame({ device: "windows", w: 1366, h: 768 }))).toBe(WINDOWS_R);
++  });
++});
++
++describe("the prompt for Windows windows", () => {
++  const doc = (frames: Frame[]): Doc => ({ groups: [], frames, paletteKey: "purple", frame: "phone", platform: "web", title: "Tool", brief: "" });
++
++  it("targets a Windows desktop window when every screen is one", () => {
++    const text = buildPrompt(doc([frame({ device: "windows", w: 1920, h: 1080 })]), {}, undefined, "en");
++    expect(text).toContain("Windows 11 desktop app window");
++    expect(text).toContain("1920×1080");
++    expect(text).not.toContain("desktop browser viewport");
++    expect(buildPrompt(doc([frame({ device: "windows", w: 1366, h: 768 })]), {}, undefined, "zh")).toContain("Windows 11");
++  });
++
++  it("names the window screens when phones are in the same design", () => {
++    const text = buildPrompt(doc([frame({ id: "p", name: "Phone" }), frame({ id: "w", name: "Admin", x: 600, device: "windows", w: 1366, h: 768 })]), {}, undefined, "en");
++    expect(text).toContain('"Admin" is a Windows 11 desktop app window');
++  });
++});

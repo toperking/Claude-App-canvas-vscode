@@ -1,0 +1,55 @@
+diff --git a/app/Editor.tsx b/app/Editor.tsx
+index 57f51f2..2830c88 100644
+--- a/app/Editor.tsx
++++ b/app/Editor.tsx
+@@ -4990,7 +4990,10 @@ export default function Editor({
+             note={aiNote}
+             onSaveProject={() => saveProject(doc)}
+             onOpenProject={() => projectFileRef.current?.click()}
+-            onShare={!isMobile ? () => setShareOpen(true) : undefined}
++            /* designs are drawn by an AI agent through the MCP server instead of the in-app dialog */
++            onShare={undefined}
++            dark={theme.dark}
++            onDark={() => patchTheme({ dark: !theme.dark })}
+             shareState={draftBusy ? "busy" : draftBefore ? "review" : "idle"}
+             onDraftKeep={keepDraft}
+             onDraftUndo={undoDraft}
+diff --git a/components/Toolbar.tsx b/components/Toolbar.tsx
+index d22e5d5..5f0480a 100644
+--- a/components/Toolbar.tsx
++++ b/components/Toolbar.tsx
+@@ -93,6 +93,8 @@ export function Toolbar({
+   note,
+   onSaveProject,
+   onOpenProject,
++  dark,
++  onDark,
+   onShare,
+   shareState = "idle",
+   onDraftKeep,
+@@ -131,6 +133,9 @@ export function Toolbar({
+   note?: { text: string; icon: string } | null;
+   onSaveProject?: () => void;
+   onOpenProject?: () => void;
++  /** whether the editor is drawn dark, and the switch between light and dark */
++  dark?: boolean;
++  onDark?: () => void;
+   /** opens the "ask an AI" dialog from the left end of the zoom row */
+   onShare?: () => void;
+   /** busy while a model drafts; review while the draft waits to be kept or undone */
+@@ -439,6 +444,15 @@ export function Toolbar({
+               )}
+             </Popover>
+           )}
++          {onDark && (
++            <IconBtn
++              icon={dark ? "light_mode" : "dark_mode"}
++              p={p}
++              onClick={onDark}
++              title={`${t("brightness", lang)}: ${t(dark ? "light" : "dark", lang)}`}
++              size={40}
++            />
++          )}
+         </Pill>
+       </div>
+     </>

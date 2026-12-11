@@ -2,7 +2,7 @@
   "name": "Claude-App-canvas-vscode",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.3",
+  "version": "0.2.5",
   "publisher": "toperking",
   "license": "MIT",
   "repository": {
@@ -107,6 +107,17 @@
         "title": "%cmd.toggleDesignMode%",
         "category": "%category%",
         "icon": "$(screen-full)"
+      },
+      {
+        "command": "m3e.registerMcp",
+        "title": "%cmd.registerMcp%",
+        "category": "%category%",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "m3e.unregisterMcp",
+        "title": "%cmd.unregisterMcp%",
+        "category": "%category%"
       }
     ],
     "viewsContainers": {
@@ -180,6 +191,11 @@
           "command": "m3e.clearRecent",
           "when": "view == m3e.home",
           "group": "9_clear"
+        },
+        {
+          "command": "m3e.registerMcp",
+          "when": "view == m3e.home",
+          "group": "8_mcp"
         }
       ],
       "view/item/context": [
@@ -279,6 +295,10 @@
           "command": "m3e.revealInExplorer",
           "when": "activeCustomEditorId == 'm3e.designFile'",
           "group": "2_design@3"
+        },
+        {
+          "command": "m3e.registerMcp",
+          "group": "3_mcp@1"
         }
       ]
     },
@@ -318,6 +338,12 @@
           "light": "media/logo-light.svg",
           "dark": "media/logo-dark.svg"
         }
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "m3e.mcp",
+        "label": "Claude App Canvas"
       }
     ]
   },

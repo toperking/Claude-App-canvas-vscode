@@ -44,3 +44,11 @@ test("share links carry the design in either encoding", () => {
   assert.equal(designFromShareLink("https://x/"), null);
   assert.equal(designFromShareLink("https://x/#docz=!!!"), null);
 });
+
+test("a link from the bundled MCP server (vscode://…/open/#docz=) carries its design", () => {
+  const doc = { title: "Agent", groups: [], frames: [{ id: "f1", name: "Home", x: 0, y: 0, device: "windows", w: 1366, h: 768 }] };
+  const z = zlib.deflateRawSync(JSON.stringify(doc)).toString("base64url");
+  /* what the URI handler gets: VS Code hands it the fragment alone */
+  assert.deepEqual(designFromShareLink(`#docz=${z}`), doc);
+  assert.deepEqual(designFromShareLink(`vscode://toperking.claude-app-canvas-vscode/open/#docz=${z}`), doc);
+});

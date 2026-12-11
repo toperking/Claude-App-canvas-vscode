@@ -14,5 +14,12 @@
   "Open Claude App Canvas": "開啟 Claude App Canvas",
   "Recent": "最近開啟",
   "In this workspace": "此工作區",
-  "Open": "開啟"
+  "Open": "開啟",
+  "not found on this computer": "這台電腦上找不到",
+  "Neither Claude Code nor Codex was found. Install one and make sure its command (claude, codex) runs in a terminal.": "找不到 Claude Code 或 Codex。請先安裝，並確認在終端機能執行 claude 或 codex 命令。",
+  "Register the M3E Canvas MCP server with": "把 M3E Canvas MCP 註冊到",
+  "Claude Code and Codex start the server with Node.js 20 or later, which was not found. Install Node.js and try again.": "Claude Code 與 Codex 需要 Node.js 20 以上才能啟動這個 MCP，但找不到。請安裝 Node.js 後再試。",
+  "M3E Canvas MCP server registered with {0}. Restart it to use the server.": "已把 M3E Canvas MCP 註冊到 {0}。重新啟動它們後即可使用。",
+  "Could not register: {0}": "無法註冊：{0}",
+  "Remove the M3E Canvas MCP server from": "從以下工具移除 M3E Canvas MCP"
 }
